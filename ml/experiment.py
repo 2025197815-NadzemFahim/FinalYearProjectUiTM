@@ -28,18 +28,24 @@ from ml.evaluate import compare_models, print_summary
 from ml.stacking import StackedEnsemble
 from ml.train import layer2_split
 
+# The learners whose settings --set can change
+LEARNERS = ("xgboost", "random_forest", "knn", "meta")
+
 
 def features(disease: str, role: str) -> tuple[list, list]:
+    """The numeric and categorical readings a model of this disease and role uses."""
     if role == "full":
         spec = config.LAYER2[disease]
     else:
-        spec = config.LAYER2_ROLES.get(disease, {}).get(role)
+        roles = config.LAYER2_ROLES.get(disease, {})
+        spec = roles.get(role)
         if spec is None:
             raise SystemExit(f"no role '{role}' for {disease}; see config.LAYER2_ROLES")
     return spec["numeric"], spec["categorical"]
 
 
 def make_model(disease, role, params, seed=config.RANDOM_STATE) -> StackedEnsemble:
+    """An untrained ensemble for this disease and role, with the given settings."""
     numeric, categorical = features(disease, role)
     return StackedEnsemble(numeric=numeric, categorical=categorical,
                            use_resampling=config.LAYER2[disease]["resample"],
@@ -49,12 +55,16 @@ def make_model(disease, role, params, seed=config.RANDOM_STATE) -> StackedEnsemb
 def cv_score(disease, role, params, X_tr, y_tr, folds=5, seed=config.RANDOM_STATE) -> dict:
     """Mean/SD of the ensemble's F1 (at its own tuned threshold) and ROC-AUC over CV folds
     of the TRAINING data. Use this as the objective when tuning (e.g. inside Optuna)."""
-    f1s, aucs = [], []
+    f1s = []
+    aucs = []
     cv = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
     for tr, va in cv.split(X_tr, y_tr):
-        m = make_model(disease, role, params, seed).fit(X_tr.iloc[tr], y_tr[tr])
+        # Train on 4 folds, score on the 5th
+        m = make_model(disease, role, params, seed)
+        m.fit(X_tr.iloc[tr], y_tr[tr])
         p = m.predict_proba(X_tr.iloc[va])[:, 1]
-        f1s.append(f1_score(y_tr[va], (p >= m.thresholds_["stacked_ensemble"]).astype(int)))
+        y_pred = (p >= m.thresholds_["stacked_ensemble"]).astype(int)
+        f1s.append(f1_score(y_tr[va], y_pred))
         aucs.append(roc_auc_score(y_tr[va], p))
     return {"cv_f1": float(np.mean(f1s)), "cv_f1_sd": float(np.std(f1s, ddof=1)),
             "cv_roc_auc": float(np.mean(aucs))}
@@ -63,20 +73,26 @@ def cv_score(disease, role, params, X_tr, y_tr, folds=5, seed=config.RANDOM_STAT
 def parse_sets(items) -> dict:
     """["xgboost.max_depth=4", "meta.num_leaves=7"] -> {"xgboost": {"max_depth": 4}, ...}"""
     out = {}
-    for item in items or []:
+    if not items:
+        items = []
+    for item in items:
+        # "xgboost.max_depth=4" -> learner "xgboost", setting "max_depth", raw "4"
         key, _, raw = item.partition("=")
         learner, _, setting = key.partition(".")
-        if learner not in ("xgboost", "random_forest", "knn", "meta") or not setting or not raw:
+        if learner not in LEARNERS or not setting or not raw:
             raise SystemExit(f"bad --set '{item}': use learner.setting=value")
         try:
             value = json.loads(raw)            # 4 -> int, 0.1 -> float, true -> bool
         except json.JSONDecodeError:
             value = raw                        # e.g. max_features=sqrt
-        out.setdefault(learner, {})[setting] = value
+        if learner not in out:
+            out[learner] = {}
+        out[learner][setting] = value
     return out
 
 
 def main():
+    """Read the command-line options, score the settings, and save the model."""
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--disease", required=True, choices=list(config.LAYER2))
@@ -89,31 +105,48 @@ def main():
     ap.add_argument("--no-save", action="store_true", help="only log the CV score as a trial")
     args = ap.parse_args()
 
-    params = json.loads(open(args.params_file).read()) if args.params_file else {}
+    # Settings: first the --params-file (if any), then each --set on top
+    if args.params_file:
+        with open(args.params_file) as f:
+            params = json.loads(f.read())
+    else:
+        params = {}
     for learner, settings in parse_sets(args.set).items():
-        params.setdefault(learner, {}).update(settings)
-    numeric, categorical = features(args.disease, args.role)
-    print(f"\n=== {args.disease} ({args.role}): {len(numeric + categorical)} readings | "
-          f"settings changed: {params or 'none (config.py defaults)'}")
+        if learner not in params:
+            params[learner] = {}
+        params[learner].update(settings)
 
+    numeric, categorical = features(args.disease, args.role)
+    changed = params if params else "none (config.py defaults)"
+    print(f"\n=== {args.disease} ({args.role}): {len(numeric + categorical)} readings | "
+          f"settings changed: {changed}")
+
+    # Cross-validation score on the training set only
     X_tr, X_te, y_tr, y_te = layer2_split(args.disease)
     print(f"  cross-validation on the training set ({args.folds} folds)...", flush=True)
     cv = cv_score(args.disease, args.role, params, X_tr, y_tr, args.folds, args.seed)
     print(f"  CV F1 {cv['cv_f1']:.4f} +/- {cv['cv_f1_sd']:.4f} | CV ROC-AUC {cv['cv_roc_auc']:.4f}")
 
+    # --no-save: only record the score, no model file
     if args.no_save:
         registry.log_trial(args.disease, args.role, params, seed=args.seed, note=args.note, **cv)
         print("  logged as a trial in ml/model_registry.csv (no model saved)")
         return
 
+    # Final model: whole training set, checked once on the test set, then saved
     print("  fitting the final model on the whole training set...", flush=True)
-    model = make_model(args.disease, args.role, params, args.seed).fit(X_tr, y_tr)
+    model = make_model(args.disease, args.role, params, args.seed)
+    model.fit(X_tr, y_tr)
     results = compare_models(model, X_te, y_te)
     print_summary(f"{args.disease} ({args.role}) - held-out test set", results)
     path = registry.save_final(model, args.disease, args.role, params, seed=args.seed,
                                test=results["stacked_ensemble"], note=args.note, **cv)
-    best = [r for r in registry.read() if r["best"] == "yes" and r["disease"] == args.disease
-            and r["role"] == args.role]
+
+    # Show the best model so far for this disease and role
+    best = []
+    for r in registry.read():
+        if r["best"] == "yes" and r["disease"] == args.disease and r["role"] == args.role:
+            best.append(r)
     print(f"\n  saved {registry.rel(path)}")
     if best:
         print(f"  best {args.disease} ({args.role}) so far: {best[0]['name']} "
