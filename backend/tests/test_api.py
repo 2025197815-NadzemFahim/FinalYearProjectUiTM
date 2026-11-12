@@ -31,6 +31,7 @@ DIABETES = dict(age=55, sex="female", hypertension=True, heart_disease=False,
 def check_categories_match_models():
     """Every allowed API value must be a category the model saw in training.
     (The encoder silently ignores unseen values, so a typo would go unnoticed.)"""
+    # For each deep-check model: dataset column -> the API field that fills it
     api_field = {"heart": {"cp": "chest_pain_type", "restecg": "resting_ecg"},
                  "stroke": {"work_type": "work_type", "Residence_type": "residence_type",
                             "smoking_status": "smoking_status"},
@@ -39,27 +40,42 @@ def check_categories_match_models():
               "diabetes": schemas.DiabetesInput}
     for name, mapping in api_field.items():
         m = MODELS[f"layer2_{name}"]
-        enc = m.preprocessor_.named_transformers_["cat"].named_steps["onehot"]
-        learned = dict(zip(m.categorical, (set(c) for c in enc.categories_)))
+
+        # The one-hot encoder inside the model remembers the categories seen in training
+        categorical_steps = m.preprocessor_.named_transformers_["cat"]
+        enc = categorical_steps.named_steps["onehot"]
+        learned = {}
+        for feature, categories in zip(m.categorical, enc.categories_):
+            learned[feature] = set(categories)
+
         for feat, field in mapping.items():
-            allowed = set(typing.get_args(schema[name].model_fields[field].annotation))
+            # The values the API accepts for this field (its Literal[...] list)
+            field_type = schema[name].model_fields[field].annotation
+            allowed = set(typing.get_args(field_type))
             assert allowed <= learned[feat], f"{name}.{field}: {allowed - learned[feat]} unseen"
     print("  OK  API enum values all match trained categories")
 
 
 def main():
+    """Call every endpoint once and check the answers."""
     with TestClient(app) as c:
+        # Health: all four models are loaded
         h = c.get("/health").json()
-        assert h["models_loaded"] == ["layer1_general", "layer2_diabetes", "layer2_heart", "layer2_stroke"], h
+        expected_models = ["layer1_general", "layer2_diabetes", "layer2_heart", "layer2_stroke"]
+        assert h["models_loaded"] == expected_models, h
         print(f"  OK  /health -> {len(h['models_loaded'])} models")
         check_categories_match_models()
 
+        # Quick check: works, and the diseases come back highest risk first
         r = c.post("/predict/quick", json=QUICK)
         assert r.status_code == 200, r.text
         res = r.json()["results"]
-        assert [x["risk_percent"] for x in res] == sorted((x["risk_percent"] for x in res), reverse=True)
-        print("  OK  /predict/quick ->", [(x["disease"], x["risk_percent"]) for x in res])
+        risks = [x["risk_percent"] for x in res]
+        assert risks == sorted(risks, reverse=True)
+        pairs = [(x["disease"], x["risk_percent"]) for x in res]
+        print("  OK  /predict/quick ->", pairs)
 
+        # Each deep check: works, and the risk is a percentage
         for path, body in [("heart", HEART), ("stroke", STROKE), ("diabetes", DIABETES)]:
             r = c.post(f"/predict/deep/{path}", json=body)
             assert r.status_code == 200, r.text
@@ -67,8 +83,10 @@ def main():
             assert 0 <= j["risk_percent"] <= 100
             print(f"  OK  /predict/deep/{path} -> {j['risk_percent']}% | {len(j['explanation'])} note(s)")
 
+        # An impossible age is refused before it reaches the model
         bad = dict(QUICK, age=10)
-        assert c.post("/predict/quick", json=bad).status_code == 422
+        r = c.post("/predict/quick", json=bad)
+        assert r.status_code == 422
         print("  OK  invalid input (age=10) rejected with 422")
     print("All API checks passed.")
 
