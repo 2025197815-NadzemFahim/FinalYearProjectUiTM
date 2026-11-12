@@ -72,23 +72,32 @@ DEMO_RESULTS = {
 
 
 def _on_emulator() -> bool:
-    return bool(os.getenv("FIRESTORE_EMULATOR_HOST")) and not os.getenv("FIREBASE_CREDENTIALS")
+    """True when using the local emulator and not a real Firebase project."""
+    has_emulator = bool(os.getenv("FIRESTORE_EMULATOR_HOST"))
+    has_real_project = bool(os.getenv("FIREBASE_CREDENTIALS"))
+    return has_emulator and not has_real_project
 
 
 def _uid_for(email_or_uid: str) -> str:
+    """Accept an email or a userID; an email is looked up in Firebase Auth."""
     if "@" not in email_or_uid:
         return email_or_uid
-    return auth.get_user_by_email(email_or_uid).uid
+    account = auth.get_user_by_email(email_or_uid)
+    return account.uid
 
 
 def cmd_seed(_):
+    """Create the demo users, their profiles and sample history (keeps what exists)."""
     for u in DEMO_USERS:
+        # The sign-in account (Firebase Auth): reuse it, or create it
         try:
-            uid = auth.get_user_by_email(u["email"]).uid
+            account = auth.get_user_by_email(u["email"])
+            uid = account.uid
             print(f"  exists   {u['email']}")
         except auth.UserNotFoundError:
-            uid = auth.create_user(email=u["email"], password=DEMO_PASSWORD,
-                                   display_name=u["name"]).uid
+            account = auth.create_user(email=u["email"], password=DEMO_PASSWORD,
+                                       display_name=u["name"])
+            uid = account.uid
             print(f"  created  {u['email']}  (password: {DEMO_PASSWORD})")
 
         # Keep a profile that is already in the current layout (it may hold answers
@@ -101,30 +110,46 @@ def cmd_seed(_):
                                    u.get("details"))
             print(f"  profile  {u['email']}  written")
 
+        # Sample history, only for a user who has no results yet
         if not db.list_deep_checks(uid, limit=1):
-            for disease, risk, notes, inputs in DEMO_RESULTS.get(u["email"], []):
+            samples = DEMO_RESULTS.get(u["email"], [])
+            for disease, risk, notes, inputs in samples:
                 db.save_deep_check(uid, disease, inputs, risk, notes, "seed-data")
     print("Seed done. Browse it at http://127.0.0.1:4000/firestore")
 
 
 def cmd_users(_):
+    """Print one line per user profile."""
     for u in db.list_users():
         dob = u.get("dateOfBirth")
         age = db.age_from_birth(dob) if dob else "?"
+
+        # Which answer sections the user has saved from the app ("-" if none)
         answered = [part for part in ("profile", "history", "lifestyle") if part in u]
+        answered_text = ", ".join(answered)
+        if not answered_text:
+            answered_text = "-"
+
         note = "" if dob else "  (old layout: run reset, then seed)"
-        print(f"  {u['userID']}  {u.get('userEmail', '?'):22s} {u.get('userName', '?'):16s} "
-              f"age {age!s:>3}  {u.get('userSex', '?'):6s}  answered: "
-              f"{', '.join(answered) or '-'}{note}")
+        email = u.get("userEmail", "?")
+        name = u.get("userName", "?")
+        sex = u.get("userSex", "?")
+        print(f"  {u['userID']}  {email:22s} {name:16s} "
+              f"age {age!s:>3}  {sex:6s}  answered: {answered_text}{note}")
 
 
 def cmd_history(args):
+    """Print one user's deep-check results, newest first."""
     uid = _uid_for(args.user)
     rows = db.list_deep_checks(uid, args.disease)
     print(f"  {len(rows)} result(s) for {args.user}")
     for r in rows:
         # Firestore stores UTC; show local time
-        when = r["created_at"].astimezone().strftime("%Y-%m-%d %H:%M") if r.get("created_at") else "?"
+        created = r.get("created_at")
+        if created:
+            when = created.astimezone().strftime("%Y-%m-%d %H:%M")
+        else:
+            when = "?"
         print(f"  {when}  {r['diseaseType']:9s} {r['risk_percentage']:5.1f}%  "
               f"{r['resultID']}  ({r.get('modelName')})")
 
@@ -133,42 +158,63 @@ def cmd_token(args):
     """Sign in through the Auth emulator's REST API and print an ID token."""
     url = (f"http://{AUTH_HOST}/identitytoolkit.googleapis.com/v1/"
            f"accounts:signInWithPassword?key=demo-api-key")
-    r = httpx.post(url, json={"email": args.email, "password": args.password,
-                              "returnSecureToken": True})
-    if r.status_code != 200:
-        sys.exit(f"Sign-in failed: {r.json().get('error', {}).get('message', r.text)}")
-    print(r.json()["idToken"])
+    sign_in = {"email": args.email, "password": args.password, "returnSecureToken": True}
+    response = httpx.post(url, json=sign_in)
+
+    # Failed: show the emulator's error message (or its raw reply if it has none)
+    if response.status_code != 200:
+        error = response.json().get("error", {})
+        message = error.get("message", response.text)
+        sys.exit(f"Sign-in failed: {message}")
+
+    reply = response.json()
+    print(reply["idToken"])
 
 
 def cmd_reset(_):
+    """Delete every user, profile and result - only ever on the emulator."""
     if not _on_emulator():
         sys.exit("Refusing: reset only runs against the local emulator.")
+
+    # The database first, then the sign-in accounts
     for u in db.list_users(limit=1000):
         db.delete_user_data(u["userID"])
-    for u in auth.list_users().iterate_all():
-        auth.delete_user(u.uid)
+    accounts = auth.list_users()
+    for account in accounts.iterate_all():
+        auth.delete_user(account.uid)
     print("All users, profiles and results deleted from the emulator.")
 
 
 def main():
+    """Read the command line, connect to the database, and run the chosen command."""
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("seed", help="create demo users and sample history")
     sub.add_parser("users", help="list user profiles")
-    h = sub.add_parser("history", help="list a user's deep-check results")
-    h.add_argument("user", help="email or userID")
-    h.add_argument("--disease", choices=db.DISEASE_TYPES)
-    t = sub.add_parser("token", help="print an ID token (emulator sign-in)")
-    t.add_argument("email")
-    t.add_argument("--password", default=DEMO_PASSWORD)
+    history_cmd = sub.add_parser("history", help="list a user's deep-check results")
+    history_cmd.add_argument("user", help="email or userID")
+    history_cmd.add_argument("--disease", choices=db.DISEASE_TYPES)
+    token_cmd = sub.add_parser("token", help="print an ID token (emulator sign-in)")
+    token_cmd.add_argument("email")
+    token_cmd.add_argument("--password", default=DEMO_PASSWORD)
     sub.add_parser("reset", help="delete everything (emulator only)")
     args = ap.parse_args()
 
     if not db.init_db():
         sys.exit("No database connection.")
-    {"seed": cmd_seed, "users": cmd_users, "history": cmd_history,
-     "token": cmd_token, "reset": cmd_reset}[args.cmd](args)
+
+    # Run the chosen command
+    if args.cmd == "seed":
+        cmd_seed(args)
+    elif args.cmd == "users":
+        cmd_users(args)
+    elif args.cmd == "history":
+        cmd_history(args)
+    elif args.cmd == "token":
+        cmd_token(args)
+    elif args.cmd == "reset":
+        cmd_reset(args)
 
 
 if __name__ == "__main__":

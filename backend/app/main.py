@@ -30,22 +30,41 @@ DISCLAIMER = ("This is a screening estimate, not a medical diagnosis. "
               "Please consult a healthcare professional.")
 MODELS: dict = {}
 
+# Note: endpoints and request bodies are described with # comments. A docstring
+# would also appear as text on the /docs page (predict_quick's docstring does).
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Runs when the server starts (before `yield`) and when it stops (after `yield`)."""
     # Load every model once at startup, not on every request
-    names = ["layer1_general"] + [f"layer2_{n}" for n in config.LAYER2]
+    layer2_names = [f"layer2_{n}" for n in config.LAYER2]
+    names = ["layer1_general"] + layer2_names
     for name in names:
         path = config.MODELS / f"{name}{SUFFIX}.joblib"
+        # A model that isn't trained yet is skipped (its endpoint then answers 503)
         if path.exists():
             MODELS[name] = joblib.load(path)
     print(f"Loaded models: {sorted(MODELS)}")
     db.init_db()
     yield
+    # Server is stopping: let go of the models
     MODELS.clear()
 
 
 app = FastAPI(title="Chronic Disease Early Prediction API", lifespan=lifespan)
+
+
+def _extra_origins() -> list[str]:
+    """The web addresses listed in CORS_ORIGINS ("a,b,c"), spaces and blanks removed."""
+    setting = os.getenv("CORS_ORIGINS", "")
+    origins = []
+    for origin in setting.split(","):
+        cleaned = origin.strip()
+        if cleaned:
+            origins.append(cleaned)
+    return origins
+
 
 # CORS: a browser only lets a web page (the Flutter app in Chrome, served from
 # e.g. http://localhost:5050) call this API (http://127.0.0.1:8000) if the API
@@ -55,21 +74,27 @@ app = FastAPI(title="Chronic Disease Early Prediction API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
-    allow_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()],
+    allow_origins=_extra_origins(),
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
 
 def _model(name: str):
+    """The loaded model with this name; 503 if it hasn't been trained yet."""
     if name not in MODELS:
         raise HTTPException(503, f"Model '{name}' is not trained yet.")
     return MODELS[name]
 
 
+# Is the server up, which models are loaded, is the database connected?
 @app.get("/health")
 def health():
-    return {"status": "ok", "models_loaded": sorted(MODELS), "database": db.enabled()}
+    return {
+        "status": "ok",
+        "models_loaded": sorted(MODELS),
+        "database": db.enabled(),
+    }
 
 
 # ------------------------------------------------------------ Layer 1
@@ -80,82 +105,148 @@ def predict_quick(body: QuickPredictionInput):
     The result is not stored (report section 3.5.1). Diseases are returned
     sorted from highest to lowest risk (report section 1.6).
     """
-    X = prepare_features(pd.DataFrame([quick_to_brfss(body)]), config.BRFSS_FEATURES, [])
+    # App answers -> the 19 BRFSS columns -> a one-row table for the model
+    brfss_row = quick_to_brfss(body)
+    frame = pd.DataFrame([brfss_row])
+    X = prepare_features(frame, config.BRFSS_FEATURES, [])
+
     # Model 1 is one multi-output model: a single call returns one
     # probability array per disease, in the order of config.BRFSS_TARGETS
-    outputs = _model("layer1_general").predict_proba(X)
+    model = _model("layer1_general")
+    outputs = model.predict_proba(X)
+
     results = []
-    for target, proba in zip(config.BRFSS_TARGETS, outputs):
-        proba = proba[0]
+    for target, target_proba in zip(config.BRFSS_TARGETS, outputs):
+        # One person was sent, so take row 0: the probability of each class
+        proba = target_proba[0]
+
         # Diabetes_012 is 3-class (0 none, 1 prediabetes, 2 diabetes):
         # risk = probability of anything other than "none"
         risk = float(1 - proba[0])
         item = {"disease": LAYER1_NAMES[target], "risk_percent": round(risk * 100, 1)}
         if target == "Diabetes_012":
-            item["breakdown"] = {"prediabetes": round(float(proba[1]) * 100, 1),
-                                 "diabetes": round(float(proba[2]) * 100, 1)}
+            prediabetes = round(float(proba[1]) * 100, 1)
+            diabetes = round(float(proba[2]) * 100, 1)
+            item["breakdown"] = {"prediabetes": prediabetes, "diabetes": diabetes}
         results.append(item)
+
+    # Highest risk first
     results.sort(key=lambda r: r["risk_percent"], reverse=True)
     return {"results": results, "disclaimer": DISCLAIMER}
 
 
 # ------------------------------------------------------------ Layer 2
 def _deep(name: str, row: dict, notes: list, body, uid: str | None):
+    """Shared by the three deep checks: predict, explain, and save for signed-in users."""
     spec = config.LAYER2[name]
-    X = prepare_features(pd.DataFrame([row]), spec["numeric"], spec["categorical"])
-    risk = round(float(_model(f"layer2_{name}").predict_proba(X)[0, 1]) * 100, 1)
-    explanation = notes or ["No individual input is outside its usual range."]
+    frame = pd.DataFrame([row])
+    X = prepare_features(frame, spec["numeric"], spec["categorical"])
+
+    # Probability of class 1 ("has the disease") for our one row, as a percentage
+    model = _model(f"layer2_{name}")
+    proba = model.predict_proba(X)
+    risk_fraction = float(proba[0, 1])
+    risk = round(risk_fraction * 100, 1)
+
+    # No warning notes: say so, instead of sending an empty list
+    if not notes:
+        explanation = ["No individual input is outside its usual range."]
+    else:
+        explanation = notes
+
     out = {"disease": name, "risk_percent": risk, "explanation": explanation,
            "disclaimer": DISCLAIMER, "result_id": None}
     # Signed-in users get the result saved to their history (report 3.5.1:
     # deep-check results are persisted; quick predictions are not)
     if uid is not None:
-        out["result_id"] = db.save_deep_check(
-            uid, name, body.model_dump(), risk, explanation, f"layer2_{name}{SUFFIX}")
+        inputs = body.model_dump()
+        model_name = f"layer2_{name}{SUFFIX}"
+        out["result_id"] = db.save_deep_check(uid, name, inputs, risk, explanation, model_name)
     return out
 
 
+# Heart deep check: app field names -> the column names of the heart dataset
 @app.post("/predict/deep/heart")
 def predict_heart(b: HeartInput, uid: str | None = Depends(optional_uid)):
-    row = {"age": b.age, "sex": b.sex.capitalize(), "cp": b.chest_pain_type,
-           "trestbps": b.resting_bp, "chol": b.cholesterol,
-           "fbs": b.fasting_blood_sugar_over_120, "restecg": b.resting_ecg,
-           "thalch": b.max_heart_rate, "exang": b.exercise_induced_angina,
-           "oldpeak": b.st_depression}
+    row = {
+        "age": b.age,
+        "sex": b.sex.capitalize(),                 # "Male" / "Female", as in the dataset
+        "cp": b.chest_pain_type,                   # chest pain type
+        "trestbps": b.resting_bp,                  # resting blood pressure
+        "chol": b.cholesterol,
+        "fbs": b.fasting_blood_sugar_over_120,     # fasting blood sugar > 120 mg/dL
+        "restecg": b.resting_ecg,                  # resting ECG result
+        "thalch": b.max_heart_rate,                # maximum heart rate reached
+        "exang": b.exercise_induced_angina,        # chest pain during exercise
+        "oldpeak": b.st_depression,                # ST depression
+    }
+
+    # Plain-language notes for readings outside their usual range
     notes = []
-    if b.resting_bp >= 140: notes.append("Resting blood pressure is in the hypertensive range (>= 140 mmHg).")
-    if b.cholesterol >= 240: notes.append("Total cholesterol is high (>= 240 mg/dL).")
-    if b.exercise_induced_angina: notes.append("Chest pain during exercise is a recognised warning sign.")
-    if b.st_depression >= 2: notes.append("ST depression of 2 or more is associated with higher risk.")
+    if b.resting_bp >= 140:
+        notes.append("Resting blood pressure is in the hypertensive range (>= 140 mmHg).")
+    if b.cholesterol >= 240:
+        notes.append("Total cholesterol is high (>= 240 mg/dL).")
+    if b.exercise_induced_angina:
+        notes.append("Chest pain during exercise is a recognised warning sign.")
+    if b.st_depression >= 2:
+        notes.append("ST depression of 2 or more is associated with higher risk.")
     return _deep("heart", row, notes, b, uid)
 
 
+# Stroke deep check: app field names -> the column names of the stroke dataset
 @app.post("/predict/deep/stroke")
 def predict_stroke(b: StrokeInput, uid: str | None = Depends(optional_uid)):
-    row = {"gender": b.sex.capitalize(), "age": b.age, "hypertension": b.hypertension,
-           "heart_disease": b.heart_disease, "ever_married": "Yes" if b.ever_married else "No",
-           "work_type": b.work_type, "Residence_type": b.residence_type,
-           "avg_glucose_level": b.avg_glucose_level, "bmi": b.bmi,
-           "smoking_status": b.smoking_status}
+    row = {
+        "gender": b.sex.capitalize(),
+        "age": b.age,
+        "hypertension": b.hypertension,
+        "heart_disease": b.heart_disease,
+        "ever_married": "Yes" if b.ever_married else "No",
+        "work_type": b.work_type,
+        "Residence_type": b.residence_type,
+        "avg_glucose_level": b.avg_glucose_level,
+        "bmi": b.bmi,
+        "smoking_status": b.smoking_status,
+    }
+
+    # Plain-language notes for readings outside their usual range
     notes = []
-    if b.hypertension: notes.append("Hypertension is the strongest modifiable stroke risk factor.")
-    if b.avg_glucose_level >= 140: notes.append("Average glucose level is elevated (>= 140 mg/dL).")
-    if b.bmi >= 30: notes.append("BMI is in the obese range (>= 30).")
-    if b.smoking_status == "smokes": notes.append("Current smoking increases stroke risk.")
+    if b.hypertension:
+        notes.append("Hypertension is the strongest modifiable stroke risk factor.")
+    if b.avg_glucose_level >= 140:
+        notes.append("Average glucose level is elevated (>= 140 mg/dL).")
+    if b.bmi >= 30:
+        notes.append("BMI is in the obese range (>= 30).")
+    if b.smoking_status == "smokes":
+        notes.append("Current smoking increases stroke risk.")
     return _deep("stroke", row, notes, b, uid)
 
 
+# Diabetes deep check: app field names -> the column names of the diabetes dataset
 @app.post("/predict/deep/diabetes")
 def predict_diabetes(b: DiabetesInput, uid: str | None = Depends(optional_uid)):
-    row = {"gender": b.sex.capitalize(), "age": b.age, "hypertension": b.hypertension,
-           "heart_disease": b.heart_disease, "smoking_history": b.smoking_history,
-           "bmi": b.bmi, "HbA1c_level": b.hba1c_level,
-           "blood_glucose_level": b.blood_glucose_level}
+    row = {
+        "gender": b.sex.capitalize(),
+        "age": b.age,
+        "hypertension": b.hypertension,
+        "heart_disease": b.heart_disease,
+        "smoking_history": b.smoking_history,
+        "bmi": b.bmi,
+        "HbA1c_level": b.hba1c_level,
+        "blood_glucose_level": b.blood_glucose_level,
+    }
+
+    # Plain-language notes for readings outside their usual range
     notes = []
-    if b.hba1c_level >= 6.5: notes.append("HbA1c is in the diabetic range (>= 6.5%).")
-    elif b.hba1c_level >= 5.7: notes.append("HbA1c is in the prediabetic range (5.7-6.4%).")
-    if b.blood_glucose_level >= 200: notes.append("Blood glucose is very high (>= 200 mg/dL).")
-    if b.bmi >= 30: notes.append("BMI is in the obese range (>= 30).")
+    if b.hba1c_level >= 6.5:
+        notes.append("HbA1c is in the diabetic range (>= 6.5%).")
+    elif b.hba1c_level >= 5.7:
+        notes.append("HbA1c is in the prediabetic range (5.7-6.4%).")
+    if b.blood_glucose_level >= 200:
+        notes.append("Blood glucose is very high (>= 200 mg/dL).")
+    if b.bmi >= 30:
+        notes.append("BMI is in the obese range (>= 30).")
     return _deep("diabetes", row, notes, b, uid)
 
 
@@ -163,13 +254,17 @@ def predict_diabetes(b: DiabetesInput, uid: str | None = Depends(optional_uid)):
 # The Flutter app can also read history straight from Firestore (the security
 # rules allow users to read their own results). These endpoints do the same
 # through the API - handy for testing in /docs.
+
+# The signed-in user's saved deep checks, newest first (optionally one disease)
 @app.get("/history")
 def history(uid: str = Depends(required_uid),
             disease: Literal["heart", "stroke", "diabetes"] | None = None,
             limit: int = Query(50, ge=1, le=200)):
-    return {"results": db.list_deep_checks(uid, disease, limit)}
+    results = db.list_deep_checks(uid, disease, limit)
+    return {"results": results}
 
 
+# One saved result; 404 if it doesn't exist or belongs to someone else
 @app.get("/history/{result_id}")
 def history_item(result_id: str, uid: str = Depends(required_uid)):
     item = db.get_deep_check(uid, result_id)

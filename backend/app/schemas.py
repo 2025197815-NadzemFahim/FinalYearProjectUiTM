@@ -6,7 +6,11 @@ from pydantic import BaseModel, Field
 
 Sex = Literal["male", "female"]
 
+# Each class is described with a # comment, not a docstring: a docstring
+# would also show up as text on the API's /docs page.
 
+
+# Quick check (Layer 1): the answers that become the 19 BRFSS features
 class QuickPredictionInput(BaseModel):
     age: int = Field(ge=18, le=120)
     sex: Sex
@@ -30,6 +34,7 @@ class QuickPredictionInput(BaseModel):
     income_level: int = Field(ge=1, le=8)
 
 
+# Heart deep check (Layer 2): readings from a clinical check-up
 class HeartInput(BaseModel):
     age: int = Field(ge=18, le=120)
     sex: Sex
@@ -43,6 +48,7 @@ class HeartInput(BaseModel):
     st_depression: float = Field(ge=-3, le=7)
 
 
+# Stroke deep check (Layer 2)
 class StrokeInput(BaseModel):
     age: int = Field(ge=1, le=120)
     sex: Sex
@@ -56,6 +62,7 @@ class StrokeInput(BaseModel):
     smoking_status: Literal["never smoked", "formerly smoked", "smokes", "Unknown"]
 
 
+# Diabetes deep check (Layer 2)
 class DiabetesInput(BaseModel):
     age: int = Field(ge=1, le=120)
     sex: Sex
