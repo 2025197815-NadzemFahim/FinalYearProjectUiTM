@@ -1,6 +1,10 @@
+"""All settings in one place: file paths, datasets, model settings and evaluation options.
 
+Every other ml/ file reads its settings from here, so a change here changes every run.
+"""
 from pathlib import Path
 
+# Folders, worked out from where this file is (so the repo can live anywhere)
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
