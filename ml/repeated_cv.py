@@ -6,7 +6,7 @@ model is trained and tested 25 times (5 folds x 5 repeats), each time on a
 different split of the WHOLE dataset, and we report mean +/- SD.
 
     python -m ml.repeated_cv --layer2 heart stroke      (~5 min)
-    python -m ml.repeated_cv --layer2 all               (+ diabetes, ~25 min)
+    python -m ml.repeated_cv --layer2 all               (+ diabetes, ~45 min: ~2 min a round)
 
 Inside every round the full pipeline runs exactly as in training (in-fold
 SMOTE-Tomek, out-of-fold meta-features, thresholds chosen from that round's
