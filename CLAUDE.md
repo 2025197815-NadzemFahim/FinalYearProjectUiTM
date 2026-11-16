@@ -82,7 +82,8 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - Evaluation of saved models (no retraining): `python -m ml.ci --layer1 --layer2 all` (bootstrap 95%
   CIs), `python -m ml.calibration --layer1 --layer2 all` (is the risk % honest: Brier, ECE, reliability
   plots in `ml/reports/figures/`), `python -m ml.repeated_cv --layer2 heart stroke` (5x5 repeated CV +
-  Nadeau-Bengio corrected t-test, retrains in memory only, ~5 min)
+  Nadeau-Bengio corrected t-test, retrains in memory only, ~5 min); `--layer2 heart --roles full reduced`
+  compares reading lists of one disease on the same 25 splits (what the stress test adds, ~4 min)
 - Layer 2 experiments (never overwrite): `python -m ml.experiment --disease heart [--role reduced] [--set xgboost.max_depth=4 ...] [--no-save]` -> CV F1 on the training set, final fit, saved to `ml/models/registry/` + a row in `ml/model_registry.csv` (committed). `python -m ml.registry list|best`. Best = highest CV F1 (never test). The API still loads `ml/models/layer2_*.joblib`; switching needs approval
 - Architecture check: `python -m ml.tests.verify_architecture` (~1 min, 17 checks). Proves the code
   matches Figure 3.8 (in-fold SMOTE-Tomek, never on test, XGB+RF+KNN→LightGBM, Model 1 = one model).
@@ -103,7 +104,9 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - Git identity configured, remote is on GitHub (private)
 
 ## Not done yet
-- Full training run (only `--sample 900` dev models exist so far)
+- H1 reduced heart model (`--role reduced`, see `docs/improvement_plan.md`); the app's "no stress test"
+  path waits for it. M2 single-vs-ensemble comparison for diabetes (heart and stroke done in
+  `ml.repeated_cv`). M3 tuning (P2)
 - `flutterfire configure` not run (app uses demo FirebaseOptions + the Auth and Firestore emulators).
   Date of birth, sex, contact are asked ONLY at Create Account (written to `users/{uid}` in the same
   step; if that write fails the new Auth account is deleted). google_fonts 9 uses the separate
@@ -119,6 +122,10 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - No Android phone or emulator connected yet
 
 ## Conventions
+- Code style (all languages): if / else if / else and loops are always full blocks, one statement per
+  line; ternaries, lambdas, one-line `=>` and comprehensions are fine; split long/chained lines into
+  named steps; a short comment above each function and important step. I must be able to explain every
+  line to my supervisor
 - pandas 3.x: use `df.loc[mask, "col"] = value`, never chained assignment. Avoid `inplace=True`
 - Cleaning is done in code (notebook or script) that reads `data/raw/` and writes
   `data/processed/`. Never modify raw files
@@ -137,8 +144,12 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
   feature lists; forms must match the contract
 
 ## Current status
-Week 2. Environment done, datasets in `data/raw/`, full ML pipeline + backend written and
-smoke-tested on `--sample 900`. Next: full training run, then EDA notebook `01_eda_brfss.ipynb`.
+As of 2026-11-17. All 4 models are fully trained (`ml/models/*.joblib`) and served by the API; the app
+calls the real API (U0-U5 in `docs/improvement_plan.md` done). Datasets are final (decisions log in
+`docs/improvement_plan.md`). `ml/`, `backend/` and `mobile/` were rewritten in the readable style
+below with no behaviour change (commits f19c049, eda6aca, 3d53536). Test-set F1, ensemble vs best single
+model: heart 0.843 vs RF 0.863, stroke 0.237 vs RF 0.237, diabetes 0.807 vs RF 0.809; repeated CV finds
+no significant F1 difference (heart, stroke). Next: H1, then M2 for diabetes, then CP4 review.
 
 ## Preferences
 - Reply in English only
