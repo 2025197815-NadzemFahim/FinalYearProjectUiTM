@@ -31,14 +31,21 @@ class WaveHeader extends StatelessWidget {
 class _TopWavePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(w * 0.80, 0)                                                   // along the top edge
-      ..cubicTo(w * 0.62, h * 0.10, w * 0.55, h * 0.55, w * 0.38, h * 0.80)  // curve down
-      ..cubicTo(w * 0.26, h * 0.98, w * 0.10, h * 0.92, 0, h * 0.62)         // back up to the left edge
-      ..close();
-    canvas.drawPath(path, Paint()..color = AppColors.green);
+    final w = size.width;
+    final h = size.height;
+
+    // The outline, starting at the top-left corner
+    final path = Path();
+    path.moveTo(0, 0);
+    path.lineTo(w * 0.80, 0);                                                 // along the top edge
+    path.cubicTo(w * 0.62, h * 0.10, w * 0.55, h * 0.55, w * 0.38, h * 0.80); // curve down
+    path.cubicTo(w * 0.26, h * 0.98, w * 0.10, h * 0.92, 0, h * 0.62);        // back up to the left edge
+    path.close();
+
+    // Fill it green
+    final paint = Paint();
+    paint.color = AppColors.green;
+    canvas.drawPath(path, paint);
   }
 
   @override
@@ -61,14 +68,21 @@ class BottomCornerWave extends StatelessWidget {
 class _BottomWavePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final path = Path()
-      ..moveTo(0, 0)                                                      // starts on the left edge
-      ..cubicTo(w * 0.35, h * 0.08, w * 0.30, h * 0.40, w * 0.40, h * 0.62)
-      ..cubicTo(w * 0.50, h * 0.85, w * 0.85, h * 0.90, w, h)             // sweeps to the bottom
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(path, Paint()..color = AppColors.green);
+    final w = size.width;
+    final h = size.height;
+
+    // The outline
+    final path = Path();
+    path.moveTo(0, 0);                                                     // starts on the left edge
+    path.cubicTo(w * 0.35, h * 0.08, w * 0.30, h * 0.40, w * 0.40, h * 0.62);
+    path.cubicTo(w * 0.50, h * 0.85, w * 0.85, h * 0.90, w, h);            // sweeps to the bottom
+    path.lineTo(0, h);
+    path.close();
+
+    // Fill it green
+    final paint = Paint();
+    paint.color = AppColors.green;
+    canvas.drawPath(path, paint);
   }
 
   @override

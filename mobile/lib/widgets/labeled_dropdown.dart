@@ -53,7 +53,10 @@ class LabeledDropdown extends StatelessWidget {
               style: AppFonts.body(size: 14, color: AppColors.hint),
               items: options.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
               onChanged: (v) {
-                if (v != null) onChanged(v);
+                // null = nothing picked (the menu was closed): ignore it
+                if (v != null) {
+                  onChanged(v);
+                }
               },
             ),
           ),

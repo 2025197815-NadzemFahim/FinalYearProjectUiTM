@@ -59,15 +59,22 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   /// of up to 100 characters, firestore.rules).
   String? _required(String? v, String what, {int max = 40}) {
     final text = v?.trim() ?? '';
-    if (text.isEmpty) return 'Enter your $what.';
-    if (text.length > max) return 'At most $max characters.';
+    if (text.isEmpty) {
+      return 'Enter your $what.';
+    }
+    if (text.length > max) {
+      return 'At most $max characters.';
+    }
     return null;
   }
 
   /// Digits, spaces, "+" and "-" only, 9 to 15 digits (e.g. 012-345 6789).
   String? _validPhone(String? v) {
     final text = v?.trim() ?? '';
-    if (text.isEmpty) return 'Enter your contact number.';
+    if (text.isEmpty) {
+      return 'Enter your contact number.';
+    }
+
     final digits = text.replaceAll(RegExp(r'[\s+\-]'), ''); // remove spaces, + and -
     final onlyDigits = RegExp(r'^\d+$').hasMatch(digits);
     if (!onlyDigits || digits.length < 9 || digits.length > 15) {
@@ -87,21 +94,30 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       lastDate: DateTime(now.year - 18, now.month, now.day),
       helpText: 'Date of birth',
     );
-    if (picked == null) return;
+    // null = the calendar was closed without picking a date
+    if (picked == null) {
+      return;
+    }
     setState(() {
       _dob = picked;
       _dobText.text = '${picked.day}/${picked.month}/${picked.year}';
     });
   }
 
+  /// The Create Account button.
   Future<void> _submit() async {
-    if (_loading || !_formKey.currentState!.validate()) return;
-    FocusScope.of(context).unfocus();
+    // Already creating, or some answers are missing / not valid (shown in red)
+    if (_loading || !_formKey.currentState!.validate()) {
+      return;
+    }
+    FocusScope.of(context).unfocus(); // close the keyboard
     setState(() => _loading = true);
     String? error;
     try {
       final profile = widget.services.profile;
-      final dob = _dob!, sex = _sex.toLowerCase(), contact = _contact.text.trim();
+      final dob = _dob!; // "!" is safe: the form checked a date was chosen
+      final sex = _sex.toLowerCase();
+      final contact = _contact.text.trim();
 
       await widget.services.auth.register(
         firstName: _firstName.text,
@@ -121,7 +137,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     } on AuthFailure catch (e) {
       error = e.message;
     }
-    if (!mounted) return;
+    if (!mounted) {
+      return; // the screen was closed while we waited
+    }
     setState(() => _loading = false);
     if (error != null) {
       await showErrorDialog(context, 'Could not create account', error);
@@ -233,9 +251,12 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           readOnly: true,     // no keyboard: tapping opens the calendar
                           onTap: _pickDob,
                           validator: (_) {
-                            if (_dob == null) return 'Choose your date of birth.';
+                            if (_dob == null) {
+                              return 'Choose your date of birth.';
+                            }
                             final age = UserProfile.ageFromBirth(_dob!, DateTime.now());
-                            return (age < 18 || age > 120) ? 'You must be 18-120 years old.' : null;
+                            final outOfRange = age < 18 || age > 120;
+                            return outOfRange ? 'You must be 18-120 years old.' : null;
                           },
                         ),
                         const SizedBox(height: 40),

@@ -149,6 +149,7 @@ class _DetailsCard extends StatelessWidget {
 
   final AppServices services;
 
+  /// Open [screen] on top of My Activity.
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 

@@ -27,17 +27,32 @@ const String demoProjectId = 'demo-fyp-chronic'; // same as firebase/.firebaserc
 
 /// Where the emulator is, as seen from the device the app runs on.
 String emulatorHost() {
-  if (_emulatorHostOverride.isNotEmpty) return _emulatorHostOverride;
+  // An address given with --dart-define=EMULATOR_HOST wins
+  if (_emulatorHostOverride.isNotEmpty) {
+    return _emulatorHostOverride;
+  }
+
   // The Android emulator is its own virtual machine: inside it, 127.0.0.1 is
   // the phone itself. 10.0.2.2 is the special address for "the PC".
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) return '10.0.2.2';
+  final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  if (isAndroid) {
+    return '10.0.2.2';
+  }
   return '127.0.0.1'; // web (Chrome) and iOS simulator share the PC's network
 }
 
+/// The placeholder Firebase settings for this platform (the emulators don't check them).
 FirebaseOptions firebaseOptions() {
-  final String platform = kIsWeb
-      ? 'web'
-      : (defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android');
+  // Which platform the app is running on, as Firebase spells it
+  final String platform;
+  if (kIsWeb) {
+    platform = 'web';
+  } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+    platform = 'ios';
+  } else {
+    platform = 'android';
+  }
+
   return FirebaseOptions(
     apiKey: 'demo-api-key',
     appId: '1:000000000000:$platform:0000000000000000',

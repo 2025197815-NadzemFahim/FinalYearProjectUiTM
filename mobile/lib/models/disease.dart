@@ -34,9 +34,13 @@ enum RiskLevel {
 
   /// Assumption (not in the report): below 30% low, 30-60% moderate, above 60% high.
   static RiskLevel fromPercent(double percent) {
-    if (percent > 60) return RiskLevel.high;
-    if (percent >= 30) return RiskLevel.moderate;
-    return RiskLevel.low;
+    if (percent > 60) {
+      return RiskLevel.high;
+    } else if (percent >= 30) {
+      return RiskLevel.moderate;
+    } else {
+      return RiskLevel.low;
+    }
   }
 }
 

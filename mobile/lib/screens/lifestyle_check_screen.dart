@@ -41,8 +41,13 @@ class _LifestyleCheckScreenState extends State<LifestyleCheckScreen> {
     super.dispose();
   }
 
+  /// The Save button: save the answers, show the user's levels, then close.
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return DetailsPage.showMissing(context);
+    // Some answers missing: they are marked in red, and a message says so
+    if (!_formKey.currentState!.validate()) {
+      DetailsPage.showMissing(context);
+      return;
+    }
     setState(() => _saving = true);
     final answers = LifestyleAnswers(
       smoked100: _smoked100,
@@ -57,12 +62,18 @@ class _LifestyleCheckScreenState extends State<LifestyleCheckScreen> {
     final saved = await DetailsPage.trySave(
         context, () => widget.services.profile.saveLifestyle(answers));
 
-    if (!mounted) return;
+    if (!mounted) {
+      return; // the screen was closed while saving
+    }
     setState(() => _saving = false); // stop the spinner before a dialog covers it
-    if (!saved) return; // stay here; the error was shown
+    if (!saved) {
+      return; // stay here; the error was shown
+    }
 
     await _showLevels(answers);
-    if (mounted) Navigator.of(context).pop(true);
+    if (mounted) {
+      Navigator.of(context).pop(true); // true = saved (the details flow goes on)
+    }
   }
 
   /// The user's levels: what they learn from the check.

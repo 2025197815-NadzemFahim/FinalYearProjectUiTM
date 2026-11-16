@@ -11,6 +11,7 @@ import '../services/app_services.dart';
 import '../services/auth_service.dart';
 import '../widgets/error_dialog.dart';
 
+/// Ask, then email the signed-in user a link to choose a new password.
 Future<void> sendPasswordChangeLink(
   BuildContext context,
   AppServices services,
@@ -36,21 +37,28 @@ Future<void> sendPasswordChangeLink(
       ],
     ),
   );
-  if (yes != true || !context.mounted) return;
+  // Cancelled, or the screen closed meanwhile
+  if (yes != true || !context.mounted) {
+    return;
+  }
 
   try {
     await services.auth.sendPasswordReset(email);
   } on AuthFailure catch (e) {
-    if (context.mounted) await showErrorDialog(context, 'Could not send email', e.message);
+    if (context.mounted) {
+      await showErrorDialog(context, 'Could not send email', e.message);
+    }
     return;
   }
 
-  if (context.mounted) _tell(context, 'Link sent to $email. Check your inbox.');
+  if (context.mounted) {
+    _tell(context, 'Link sent to $email. Check your inbox.');
+  }
 }
 
 /// The small message that slides up from the bottom.
 void _tell(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar(); // an older message goes away first
+  messenger.showSnackBar(SnackBar(content: Text(message)));
 }

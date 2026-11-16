@@ -46,7 +46,9 @@ class YesNoTable extends StatelessWidget {
           RadioGroup<bool>(
             groupValue: answers[question],
             onChanged: (v) {
-              if (v != null) onChanged(question, v);
+              if (v != null) {
+                onChanged(question, v);
+              }
             },
             child: Row(
               children: [

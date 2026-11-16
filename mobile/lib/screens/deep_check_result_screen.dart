@@ -40,6 +40,10 @@ class DeepCheckResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The paragraph in the card: the one passed in, else the result's own
+    // (the API's notes), else the standard sentence built from the percentage
+    final text = explanation ?? result.explanation ?? PredictionService.deepExplanation(result);
+
     return Scaffold(
       bottomNavigationBar: AppBottomNav(currentIndex: tab),
       body: SafeArea(
@@ -75,7 +79,7 @@ class DeepCheckResultScreen extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 40),
                   child: Text(
-                    explanation ?? result.explanation ?? PredictionService.deepExplanation(result),
+                    text,
                     textAlign: TextAlign.center,
                     style: AppFonts.body(size: 14),
                   ),

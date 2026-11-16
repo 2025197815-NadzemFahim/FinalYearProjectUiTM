@@ -44,7 +44,8 @@ void main() {
 
   group('HistoryService', () {
     test('a different user sees only the samples, not the previous results', () {
-      final h = HistoryService()..startSession('u1');
+      final h = HistoryService();
+      h.startSession('u1');
       final samples = h.entries.value.length;
       h.add(const RiskResult(disease: Disease.heart, percent: 42));
 

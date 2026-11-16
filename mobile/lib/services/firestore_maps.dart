@@ -68,6 +68,7 @@ class FirestoreMaps {
     };
   }
 
+  /// Medical history. No date yet (a new answer)? Then it is saved with today's.
   static Map<String, Object> toMedicalHistory(MedicalHistory h) {
     return {
       'highBloodPressure': h.highBloodPressure!,
@@ -79,6 +80,7 @@ class FirestoreMaps {
     };
   }
 
+  /// Lifestyle check, dated the same way as the medical history.
   static Map<String, Object> toLifestyle(LifestyleAnswers l) {
     return {
       'smoked100': l.smoked100!,
@@ -144,10 +146,15 @@ class FirestoreMaps {
   static HistoryEntry? fromResultDoc(Map<String, dynamic> doc, {required String title}) {
     final disease = _choice(Disease.values, doc['diseaseType']); // 'heart' / 'stroke' / 'diabetes'
     final percent = _double(doc['risk_percentage']);
-    if (disease == null || percent == null) return null;
+    if (disease == null || percent == null) {
+      return null;
+    }
 
     final result = RiskResult(disease: disease, percent: percent);
-    final notes = [for (final note in doc['explanation_text'] as List? ?? const []) '$note'];
+
+    // The model's notes as text (no notes saved = an empty list)
+    final savedNotes = doc['explanation_text'] as List? ?? const [];
+    final notes = [for (final note in savedNotes) '$note'];
 
     return HistoryEntry(
       title: title,
@@ -171,6 +178,7 @@ class FirestoreMaps {
   /// Firestore gives back 170 (int) or 170.5 (double); both become a double.
   static double? _double(Object? value) => value is num ? value.toDouble() : null;
 
+  /// 4 or 4.7 -> 4 (drinks per week are whole numbers).
   static int? _int(Object? value) => value is num ? value.toInt() : null;
 
   /// Firestore dates come back as a Timestamp; the app uses DateTime.

@@ -64,7 +64,10 @@ abstract class PredictionService {
   }) {
     final risk = 'The model estimates ${_article(r.percent)} ${r.percentText}% likelihood of '
         '${r.disease.label.toLowerCase()}.';
-    final bullets = [for (final note in notes) '• $note'].join('\n');
+
+    // One "bullet + note" line per note
+    final bulletLines = [for (final note in notes) '• $note'];
+    final bullets = bulletLines.join('\n');
 
     // Paragraphs separated by an empty line; no empty paragraph when there are no notes.
     return [risk, if (bullets.isNotEmpty) bullets, disclaimer].join('\n\n');
@@ -73,7 +76,9 @@ abstract class PredictionService {
   /// "an 80%", "an 8.5%", "an 11%", "an 18%" but "a 50%" (by how the number sounds).
   static String _article(double percent) {
     final p = percent.floor();
-    return (p == 8 || p == 11 || p == 18 || (p >= 80 && p <= 89)) ? 'an' : 'a';
+    // the numbers that start with a vowel sound: eight, eleven, eighteen, eighty...
+    final soundsLikeVowel = p == 8 || p == 11 || p == 18 || (p >= 80 && p <= 89);
+    return soundsLikeVowel ? 'an' : 'a';
   }
 }
 
@@ -100,8 +105,11 @@ class ApiPredictionService implements PredictionService {
   @override
   Future<List<RiskResult>> quickPredict(Map<String, Object> request) async {
     final body = await _post('/predict/quick', request);
+
+    // One RiskResult per disease in the answer
+    final answers = body['results'] as List;
     final results = [
-      for (final r in body['results'] as List)
+      for (final r in answers)
         RiskResult(
           disease: _diseases[r['disease']]!,
           percent: (r['risk_percent'] as num).toDouble(),
@@ -127,18 +135,21 @@ class ApiPredictionService implements PredictionService {
     };
     // Signed in -> send the login token, so the backend saves the result to the
     // user's history in Firestore (FR-10). Without it the check still works.
-    final body = await _post('/predict/deep/$path', request, token: await idToken());
+    final token = await idToken();
+    final body = await _post('/predict/deep/$path', request, token: token);
+
+    // The model's notes as text, and the risk
     final notes = [for (final note in body['explanation'] as List) '$note'];
-    final result = RiskResult(disease: disease, percent: (body['risk_percent'] as num).toDouble());
+    final percent = (body['risk_percent'] as num).toDouble();
+    final result = RiskResult(disease: disease, percent: percent);
+
+    // The API's own disclaimer, or ours if it sent none
+    final disclaimer = body['disclaimer'] as String? ?? PredictionService.disclaimer;
 
     return RiskResult(
       disease: disease,
       percent: result.percent,
-      explanation: PredictionService.explainWithNotes(
-        result,
-        notes,
-        disclaimer: body['disclaimer'] as String? ?? PredictionService.disclaimer,
-      ),
+      explanation: PredictionService.explainWithNotes(result, notes, disclaimer: disclaimer),
     );
   }
 
@@ -146,18 +157,17 @@ class ApiPredictionService implements PredictionService {
   /// with a message a user (and you, while testing) can act on.
   Future<Map<String, dynamic>> _post(String path, Map<String, Object> request,
       {String? token}) async {
+    // The headers: JSON, plus the login token when there is one
+    final headers = {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+
     final http.Response res;
     try {
-      res = await _client
-          .post(
-            Uri.parse('$baseUrl$path'),
-            headers: {
-              'Content-Type': 'application/json',
-              if (token != null) 'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(request),
-          )
-          .timeout(_timeout);
+      final url = Uri.parse('$baseUrl$path');
+      final sending = _client.post(url, headers: headers, body: jsonEncode(request));
+      res = await sending.timeout(_timeout);
     } on TimeoutException {
       throw const PredictionFailure('The prediction server took too long to answer. '
           'Please try again.');
@@ -167,8 +177,12 @@ class ApiPredictionService implements PredictionService {
           'Is the API running?');
     }
 
+    // The answer as JSON (an empty answer counts as an empty map)
     final body = res.body.isEmpty ? <String, dynamic>{} : jsonDecode(res.body);
-    if (res.statusCode == 200) return body as Map<String, dynamic>;
+    if (res.statusCode == 200) {
+      return body as Map<String, dynamic>;
+    }
+
     // FastAPI's error answers have a "detail" field
     final detail = body is Map ? body['detail'] : null;
     throw PredictionFailure(switch (res.statusCode) {
@@ -181,8 +195,18 @@ class ApiPredictionService implements PredictionService {
 
   /// FastAPI 422 detail: [{"loc": ["body", "age"], "msg": "..."}] -> "age: ...".
   static String _describe422(Object? detail) {
-    if (detail is! List) return '$detail';
-    return detail.map((e) => '${(e['loc'] as List).last}: ${e['msg']}').join('; ');
+    // Not the usual list: show it as it is
+    if (detail is! List) {
+      return '$detail';
+    }
+
+    // One "field: message" per problem; the field is the last part of "loc"
+    final problems = <String>[];
+    for (final e in detail) {
+      final field = (e['loc'] as List).last;
+      problems.add('$field: ${e['msg']}');
+    }
+    return problems.join('; ');
   }
 }
 

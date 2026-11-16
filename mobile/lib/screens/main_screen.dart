@@ -60,7 +60,11 @@ class MainScreen extends StatelessWidget {
                   // Completes any missing details first (asked once), then opens
                   // the Quick Prediction form on top of the Home tab.
                   onTap: () async {
-                    if (!await ensureDetailsComplete(context, services) || !context.mounted) return;
+                    final complete = await ensureDetailsComplete(context, services);
+                    // Stopped part-way, or the screen closed meanwhile
+                    if (!complete || !context.mounted) {
+                      return;
+                    }
                     await Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => QuickPredictionInputScreen(services: services)));
                   },

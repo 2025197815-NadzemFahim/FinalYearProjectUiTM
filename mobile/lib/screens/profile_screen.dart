@@ -42,9 +42,11 @@ class ProfileScreen extends StatelessWidget {
   final AppServices services;
   final AppUser user;
 
+  /// Open [screen] on top of the Profile tab.
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
+  /// Log out, after the user confirms it.
   Future<void> _confirmLogout(BuildContext context) async {
     // Ask first: logging out by accident is annoying.
     final yes = await showDialog<bool>(
@@ -70,7 +72,9 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = (user.displayName?.isNotEmpty ?? false) ? user.displayName! : 'User';
+    // The account's name, or "User" when it has none
+    final displayName = user.displayName;
+    final name = (displayName != null && displayName.isNotEmpty) ? displayName : 'User';
     return SafeArea(
       child: PhoneWidth(
         child: ListView(
@@ -167,8 +171,11 @@ class _ProfilePhoto extends StatelessWidget {
 
   /// The first letter of the first two words, in capitals. "User" -> "U".
   static String initials(String name) {
+    // The words of the name (split at spaces; no empty words)
     final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    return words.take(2).map((w) => w[0].toUpperCase()).join();
+    // The first letter of each of the first two words, in capitals
+    final letters = words.take(2).map((w) => w[0].toUpperCase());
+    return letters.join();
   }
 
   @override

@@ -15,6 +15,7 @@ ApiPredictionService serviceWith(Future<http.Response> Function(http.Request) ha
     ApiPredictionService(
         baseUrl: 'http://api.test', idToken: () async => token, client: MockClient(handler));
 
+/// The fake server's answer: [body] as JSON, with status 200 unless another is given.
 http.Response json(Object body, [int status = 200]) =>
     http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
 

@@ -19,7 +19,18 @@ class SavedDetailsCard extends StatelessWidget {
 
   final AppServices services;
 
-  static String _yn(bool? v) => v == null ? '-' : (v ? 'Yes' : 'No');
+  /// true -> "Yes", false -> "No", not answered -> "-".
+  static String _yn(bool? v) {
+    if (v == null) {
+      return '-';
+    } else if (v) {
+      return 'Yes';
+    } else {
+      return 'No';
+    }
+  }
+
+  /// 29/10/2026 (empty when there is no date).
   static String _date(DateTime? d) => d == null ? '' : '${d.day}/${d.month}/${d.year}';
 
   @override
@@ -27,7 +38,11 @@ class SavedDetailsCard extends StatelessWidget {
     return ValueListenableBuilder<UserDetails>(
       valueListenable: services.profile.details,
       builder: (context, d, _) {
-        final p = d.profile, h = d.history, l = d.lifestyle;
+        final p = d.profile;
+        final h = d.history;
+        final l = d.lifestyle;
+
+        // (name, value) for each line of the card
         final rows = <(String, String)>[
           ('Age, sex', '${p.ageOn(DateTime.now()) ?? '-'}, ${p.sex ?? '-'}'),
           ('Height', p.heightCm == null ? '-' : '${p.heightCm!.toStringAsFixed(0)} cm'),
@@ -38,6 +53,8 @@ class SavedDetailsCard extends StatelessWidget {
           ('Physical activity', l.activity?.level ?? '-'),
           ('Alcohol', l.isComplete ? l.alcoholLevel(p.sex) : '-'),
         ];
+
+        // The Edit buttons open a screen on top of this one
         void open(Widget screen) =>
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
         return ExpandableCard(

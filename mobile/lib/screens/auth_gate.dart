@@ -26,8 +26,13 @@ class AuthGate extends StatelessWidget {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
+        // Signed out: the Login screen
         final user = snapshot.data;
-        if (user == null) return LoginScreen(services: services);
+        if (user == null) {
+          return LoginScreen(services: services);
+        }
+
+        // Signed in: the three tabs.
         // The key makes a different user always get a NEW HomeShell, so its
         // initState (which clears the previous user's data) runs again.
         return HomeShell(key: ValueKey(user.uid), services: services, user: user);

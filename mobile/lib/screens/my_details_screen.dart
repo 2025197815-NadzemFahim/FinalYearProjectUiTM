@@ -39,8 +39,16 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
   late Residence? _residence = _saved.residence;
   bool _saving = false;
 
-  static String _num(double? v) =>
-      v == null ? '' : (v == v.roundToDouble() ? v.toInt().toString() : '$v');
+  /// A saved number as text: 170.0 -> "170", 170.5 -> "170.5", nothing saved -> "".
+  static String _num(double? v) {
+    if (v == null) {
+      return '';
+    } else if (v == v.roundToDouble()) {
+      return v.toInt().toString(); // a whole number: no ".0"
+    } else {
+      return '$v';
+    }
+  }
 
   @override
   void dispose() {
@@ -49,8 +57,13 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
     super.dispose();
   }
 
+  /// The Save button: save My details, then close the screen.
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return DetailsPage.showMissing(context);
+    // Some answers missing: they are marked in red, and a message says so
+    if (!_formKey.currentState!.validate()) {
+      DetailsPage.showMissing(context);
+      return;
+    }
     setState(() => _saving = true);
 
     // withDetails keeps the age, sex and contact from Create Account
@@ -66,17 +79,28 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
     final saved = await DetailsPage.trySave(
         context, () => widget.services.profile.saveProfile(profile));
 
-    if (!mounted) return;
-    if (!saved) return setState(() => _saving = false); // stay here; the error was shown
-    Navigator.of(context).pop(true);
+    if (!mounted) {
+      return; // the screen was closed while saving
+    }
+    if (!saved) {
+      setState(() => _saving = false); // stay here; the error was shown
+      return;
+    }
+    Navigator.of(context).pop(true); // true = saved (the details flow goes on)
   }
 
   @override
   Widget build(BuildContext context) {
+    // The line about age and sex (they come from Create Account)
     final age = _saved.ageOn(DateTime.now());
-    final fromAccount = age == null
-        ? 'Age and sex: not found (they are entered at Create Account).'
-        : 'Age $age · ${_saved.sex == 'male' ? 'Male' : 'Female'} (from your account)';
+    final String fromAccount;
+    if (age == null) {
+      fromAccount = 'Age and sex: not found (they are entered at Create Account).';
+    } else {
+      final sexText = _saved.sex == 'male' ? 'Male' : 'Female';
+      fromAccount = 'Age $age · $sexText (from your account)';
+    }
+
     return DetailsPage(
       title: 'My details',
       subtitle: 'Asked once and used in every check. You can change them anytime in Profile.',
