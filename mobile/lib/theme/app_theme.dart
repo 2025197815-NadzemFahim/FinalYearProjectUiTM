@@ -44,16 +44,19 @@ class AppColors {
 class AppFonts {
   static bool useGoogleFonts = true;
 
+  /// Normal text (Poppins).
   static TextStyle body({double size = 14, FontWeight weight = FontWeight.w400, Color? color}) {
     final style = TextStyle(fontSize: size, fontWeight: weight, color: color ?? AppColors.text);
     return useGoogleFonts ? GoogleFonts.poppins(textStyle: style) : style;
   }
 
+  /// The serif headings and questions (Young Serif).
   static TextStyle serif({double size = 16, FontWeight weight = FontWeight.w400, Color? color}) {
     final style = TextStyle(fontSize: size, fontWeight: weight, color: color ?? Colors.black);
     return useGoogleFonts ? GoogleFonts.youngSerif(textStyle: style) : style;
   }
 
+  /// The big "Hello" / "Create account" titles (Lato).
   static TextStyle title({double size = 30, FontWeight weight = FontWeight.w700, Color? color}) {
     final style = TextStyle(fontSize: size, fontWeight: weight, color: color ?? AppColors.text);
     return useGoogleFonts ? GoogleFonts.lato(textStyle: style) : style;
@@ -80,7 +83,9 @@ class AppTheme {
             states.contains(WidgetState.selected) ? AppColors.radioBlue : AppColors.iconGrey),
       ),
     );
-    if (!AppFonts.useGoogleFonts) return base; // tests: keep the built-in font
+    if (!AppFonts.useGoogleFonts) {
+      return base; // tests: keep the built-in font
+    }
     // Every Text without its own style uses Poppins. (We pass the font NAME:
     // google_fonts 9 builds its TextTheme from the separate material_ui
     // package, which the Flutter SDK's ThemeData does not accept.)

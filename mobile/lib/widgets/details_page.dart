@@ -41,10 +41,10 @@ class DetailsPage extends StatelessWidget {
   /// Call when Save finds missing answers. The red messages may be off-screen
   /// (e.g. date of birth at the top while you're at the Save button), so say so here.
   static void showMissing(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-          content: Text('Some answers are missing. They are marked in red above.')));
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar(); // an older message goes away first
+    messenger.showSnackBar(const SnackBar(
+        content: Text('Some answers are missing. They are marked in red above.')));
   }
 
   /// Runs [save] (one of the ProfileService save functions). Returns true when it
@@ -55,7 +55,10 @@ class DetailsPage extends StatelessWidget {
       await save();
       return true;
     } on ProfileFailure catch (e) {
-      if (context.mounted) await showErrorDialog(context, 'Could not save', e.message);
+      // Only if the screen is still open ("mounted")
+      if (context.mounted) {
+        await showErrorDialog(context, 'Could not save', e.message);
+      }
       return false;
     }
   }

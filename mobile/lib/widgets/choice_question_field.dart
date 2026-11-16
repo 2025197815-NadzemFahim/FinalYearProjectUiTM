@@ -26,7 +26,11 @@ class ChoiceQuestionField<T> extends FormField<T> {
   }) : super(
           validator: (v) => v == null ? 'Please choose an answer' : null,
           builder: (state) {
+            // Any label longer than 18 letters? Then one option per line.
+            // (o.$2 = the second value of the (value, label) pair: the label)
             final long = options.any((o) => o.$2.length > 18);
+
+            // Tapping an answer
             void pick(T v) {
               state.didChange(v); // updates the field AND clears its error
               onChanged(v);

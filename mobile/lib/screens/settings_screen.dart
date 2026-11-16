@@ -38,6 +38,7 @@ class SettingsScreen extends StatelessWidget {
   /// Keep this the same as "version:" in pubspec.yaml (the part before the +).
   static const appVersion = '0.1.0';
 
+  /// Open [screen] on top of Settings.
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
@@ -63,7 +64,9 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = (user.displayName?.isNotEmpty ?? false) ? user.displayName! : '-';
+    // The account's name, or "-" when it has none
+    final displayName = user.displayName;
+    final name = (displayName != null && displayName.isNotEmpty) ? displayName : '-';
 
     return InfoPage(
       title: 'Settings',

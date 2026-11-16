@@ -28,18 +28,23 @@ class TutorialService {
 
   /// The guide with this [id], e.g. 'blood-pressure' (null if there is none).
   Future<TutorialTopic?> topic(String id) async {
-    for (final t in await topics()) {
-      if (t.id == id) return t;
+    final all = await topics();
+    for (final t in all) {
+      if (t.id == id) {
+        return t;
+      }
     }
     return null;
   }
 
+  /// Read the file and turn each entry of its "topics" list into a TutorialTopic.
   Future<List<TutorialTopic>> _load() async {
     try {
       final text = await _bundle.loadString(assetPath);
       final json = jsonDecode(text) as Map<String, dynamic>;
+      final topicList = json['topics'] as List;
       return [
-        for (final t in json['topics'] as List) TutorialTopic.fromJson(t as Map<String, dynamic>),
+        for (final t in topicList) TutorialTopic.fromJson(t as Map<String, dynamic>),
       ];
     } catch (e) {
       _topics = null; // forget the failure, so "Try again" really tries again

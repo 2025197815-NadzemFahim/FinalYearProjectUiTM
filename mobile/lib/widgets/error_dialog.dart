@@ -8,6 +8,7 @@
 // `await` it to wait until the user presses OK.
 import 'package:flutter/material.dart';
 
+/// Show [title] and [message] in a popup with an OK button.
 Future<void> showErrorDialog(BuildContext context, String title, String message) {
   return showDialog<void>(
     context: context,

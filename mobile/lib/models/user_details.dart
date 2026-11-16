@@ -84,6 +84,7 @@ class UserProfile {
       incomeMonthlyRm != null && healthCoverage != null && everMarried != null &&
       workType != null && residence != null;
 
+  /// Both parts answered.
   bool get isComplete => accountComplete && detailsComplete;
 
   /// Age in whole years on [day] (today, at each check): it never goes out of date.
@@ -92,7 +93,14 @@ class UserProfile {
   /// Whole years from [birth] to [day]: one less if this year's birthday hasn't come yet.
   static int ageFromBirth(DateTime birth, DateTime day) {
     var age = day.year - birth.year;
-    if (day.month < birth.month || (day.month == birth.month && day.day < birth.day)) age--;
+
+    // Is this year's birthday still ahead? (an earlier month, or the same month
+    // but an earlier day)
+    final birthdayNotYet =
+        day.month < birth.month || (day.month == birth.month && day.day < birth.day);
+    if (birthdayNotYet) {
+      age = age - 1;
+    }
     return age;
   }
 
@@ -131,6 +139,7 @@ class MedicalHistory {
   final bool? difficultyWalking;
   final DateTime? updatedAt;
 
+  /// All five questions answered.
   bool get isComplete => highBloodPressure != null && highCholesterol != null &&
       cholesterolChecked5y != null && heartDisease != null && difficultyWalking != null;
 }
@@ -186,10 +195,12 @@ class LifestyleAnswers {
   /// Retake reminder after 90 days (CHECKPOINT 6 decision 7).
   static const retakeAfter = Duration(days: 90);
 
+  /// Every question answered (drinks per week only counts for someone who drinks).
   bool get isComplete => smoked100 != null && smokesNow != null && activity != null &&
       fruit != null && vegetables != null && drinksAlcohol != null &&
       (drinksAlcohol == false || drinksPerWeek != null);
 
+  /// True when the answers are older than [retakeAfter], or have no date at all.
   bool needsRetake(DateTime now) =>
       updatedAt == null || now.difference(updatedAt!) > retakeAfter;
 
@@ -198,17 +209,28 @@ class LifestyleAnswers {
 
   /// The four smoking rows of the proposal.
   String? get smokingLevel {
-    if (smoked100 == null || smokesNow == null) return null;
-    if (smokesNow!) return smoked100! ? 'Current smoker' : 'New / light smoker';
-    return smoked100! ? 'Former smoker' : 'Never smoked';
+    // Not answered yet
+    if (smoked100 == null || smokesNow == null) {
+      return null;
+    }
+
+    if (smokesNow!) {
+      return smoked100! ? 'Current smoker' : 'New / light smoker';
+    } else {
+      return smoked100! ? 'Former smoker' : 'Never smoked';
+    }
   }
 
   /// None / Moderate / Heavy. Heavy = more than 14 drinks a week (men), 7 (women),
   /// the same rule the API applies (backend/app/conversion.py heavy_drinker).
   String alcoholLevel(String? sex) {
     final n = weeklyDrinks;
-    if (n == 0) return 'None';
-    return n > (sex == 'male' ? 14 : 7) ? 'Heavy' : 'Moderate';
+    if (n == 0) {
+      return 'None';
+    }
+
+    final limit = sex == 'male' ? 14 : 7;
+    return n > limit ? 'Heavy' : 'Moderate';
   }
 }
 
@@ -226,8 +248,10 @@ class UserDetails {
   final LifestyleAnswers lifestyle;
   final double? lastWeightKg;
 
+  /// Every part answered, so a check can start.
   bool get isComplete => profile.isComplete && history.isComplete && lifestyle.isComplete;
 
+  /// Copy with the given parts replaced; the parts left out are kept.
   UserDetails copyWith({UserProfile? profile, MedicalHistory? history,
       LifestyleAnswers? lifestyle, double? lastWeightKg}) => UserDetails(
         profile: profile ?? this.profile,

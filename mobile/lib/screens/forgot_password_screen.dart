@@ -33,8 +33,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
+  /// The Reset Password button: ask Firebase to email a reset link.
   Future<void> _submit() async {
-    if (_loading || !_formKey.currentState!.validate()) return;
+    // Already sending, or the email is missing / not valid (shown in red)
+    if (_loading || !_formKey.currentState!.validate()) {
+      return;
+    }
     setState(() => _loading = true);
     String? error;
     try {
@@ -42,7 +46,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } on AuthFailure catch (e) {
       error = e.message;
     }
-    if (!mounted) return;
+    if (!mounted) {
+      return; // the screen was closed while we waited
+    }
     setState(() => _loading = false);
     if (error != null) {
       await showErrorDialog(context, 'Could not send email', error);

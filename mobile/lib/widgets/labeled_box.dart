@@ -93,15 +93,34 @@ class LabeledNumberBox extends StatelessWidget {
 
   /// Empty, not a number, or outside min-max -> an error message under the box.
   String? _validate(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Required';
-    final n = num.tryParse(v);
-    if (n == null) return 'Not a number';
-    if ((min != null && n < min!) || (max != null && n > max!)) return '$min-$max';
-    return null;
+    if (v == null || v.trim().isEmpty) {
+      return 'Required';
+    }
+
+    final n = num.tryParse(v); // null when the text is not a number
+    if (n == null) {
+      return 'Not a number';
+    }
+
+    final tooLow = min != null && n < min!;
+    final tooHigh = max != null && n > max!;
+    if (tooLow || tooHigh) {
+      return '$min-$max';
+    }
+    return null; // null = no error
   }
 
   @override
   Widget build(BuildContext context) {
+    // Which characters may be typed: digits, a leading minus if the range goes
+    // below 0, and one dot with more digits if decimals are allowed.
+    // r'...' = raw string: \d stays \d.
+    final allowsNegative = min != null && min! < 0;
+    final minusPart = allowsNegative ? '-?' : '';
+    const digitsPart = r'\d*';
+    final decimalPart = decimal ? r'\.?\d*' : '';
+    final allowedText = RegExp('^$minusPart$digitsPart$decimalPart');
+
     // Column stacks its children top to bottom: label, gap, box.
     return Column(
       children: [
@@ -114,14 +133,9 @@ class LabeledNumberBox extends StatelessWidget {
             onChanged: onChanged,
             textAlign: TextAlign.center,
             style: AppFonts.body(size: 15),
-            keyboardType: TextInputType.numberWithOptions(
-                decimal: decimal, signed: min != null && min! < 0),
-            // Only allow digits (and one dot if decimal, a leading minus if the
-            // range goes below 0) to be typed. r'...' = raw string: \d stays \d.
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(
-                  '^${min != null && min! < 0 ? '-?' : ''}' r'\d*' '${decimal ? r'\.?\d*' : ''}')),
-            ],
+            keyboardType: TextInputType.numberWithOptions(decimal: decimal, signed: allowsNegative),
+            // Only the characters in allowedText can be typed
+            inputFormatters: [FilteringTextInputFormatter.allow(allowedText)],
             // Empty or out of range -> error message when the form is submitted.
             validator: _validate,
             decoration: InputDecoration(
@@ -172,7 +186,9 @@ class LabeledChoiceBox extends StatelessWidget {
                   .map((o) => DropdownMenuItem(value: o, alignment: Alignment.center, child: Text(o)))
                   .toList(),
               onChanged: (v) {
-                if (v != null) onChanged(v);
+                if (v != null) {
+                  onChanged(v);
+                }
               },
             ),
           ),
@@ -194,6 +210,7 @@ class TwoColumnGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[];
+    // Two children at a time: children[i] on the left, children[i + 1] on the right
     for (var i = 0; i < children.length; i += 2) {
       final right = i + 1 < children.length ? children[i + 1] : const SizedBox.shrink();
       rows.add(Row(
@@ -205,7 +222,10 @@ class TwoColumnGrid extends StatelessWidget {
           Expanded(child: right),
         ],
       ));
-      if (i + 2 < children.length) rows.add(SizedBox(height: rowGap));
+      // A gap below every row except the last
+      if (i + 2 < children.length) {
+        rows.add(SizedBox(height: rowGap));
+      }
     }
     return Column(children: rows);
   }

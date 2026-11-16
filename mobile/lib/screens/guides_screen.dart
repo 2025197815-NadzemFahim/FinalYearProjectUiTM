@@ -33,6 +33,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
   // Kept in a variable (not called inside build), so a redraw doesn't load again.
   late Future<List<TutorialTopic>> _topics = widget.services.tutorials.topics();
 
+  /// "Try again": load the guides again and redraw.
   void _retry() => setState(() => _topics = widget.services.tutorials.topics());
 
   @override

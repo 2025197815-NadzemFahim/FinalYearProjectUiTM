@@ -144,7 +144,10 @@ class InfoRow extends StatelessWidget {
       ),
     );
 
-    if (onTap == null) return row;
+    // Nothing happens on tap: just the row
+    if (onTap == null) {
+      return row;
+    }
 
     // InkWell = the tap ripple. It needs a Material above it; the card is white.
     return Material(

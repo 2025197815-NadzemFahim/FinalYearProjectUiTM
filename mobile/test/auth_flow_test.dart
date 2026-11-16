@@ -108,6 +108,7 @@ Future<FakeAuthService> pumpApp(WidgetTester tester,
   return auth;
 }
 
+/// Types [email] and [password] on the Login screen and taps LOG IN.
 Future<void> typeAndLogin(WidgetTester tester, String email, String password) async {
   await tester.enterText(find.byKey(const Key('email')), email);
   await tester.enterText(find.byKey(const Key('password')), password);
@@ -122,15 +123,18 @@ Future<void> scrollTo(WidgetTester tester, String key) =>
 /// Picks [answer] inside the question with [key] (a ChoiceQuestionField).
 Future<void> answer(WidgetTester tester, String key, String answer) async {
   await scrollTo(tester, key);
-  await tester.tap(find.descendant(of: find.byKey(Key(key)), matching: find.text(answer)));
+  // The answer's text, looked for only inside that question
+  final option = find.descendant(of: find.byKey(Key(key)), matching: find.text(answer));
+  await tester.tap(option);
   await tester.pumpAndSettle();
 }
 
 /// Types [text] into the number box with [key].
 Future<void> typeNumber(WidgetTester tester, String key, String text) async {
   await scrollTo(tester, key);
-  await tester.enterText(
-      find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText)), text);
+  // The text field inside that box
+  final field = find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+  await tester.enterText(field, text);
   await tester.pumpAndSettle();
 }
 

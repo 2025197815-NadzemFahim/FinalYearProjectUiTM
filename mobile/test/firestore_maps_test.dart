@@ -29,7 +29,8 @@ void main() {
     final original = sampleDetails();
     final loaded = FirestoreMaps.fromUserDoc(savedUserDoc(original));
 
-    final a = original.profile, b = loaded.profile;
+    final a = original.profile; // what was saved
+    final b = loaded.profile;   // what came back
     expect((b.dateOfBirth, b.sex, b.contactNumber), (a.dateOfBirth, a.sex, a.contactNumber));
     expect((b.heightCm, b.education, b.incomeMonthlyRm), (a.heightCm, a.education, a.incomeMonthlyRm));
     expect((b.healthCoverage, b.everMarried, b.workType, b.residence),
