@@ -106,9 +106,8 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - Git identity configured, remote is on GitHub (private)
 
 ## Not done yet
-- H1 reduced heart model (`--role reduced`, see `docs/improvement_plan.md`); the app's "no stress test"
-  path waits for it. M2 single-vs-ensemble comparison for diabetes (heart and stroke done in
-  `ml.repeated_cv`). M3 tuning (P2)
+- The app's "no stress test" heart path still shows a message: `mobile/lib/services/prediction_service.dart`
+  must call the new `POST /predict/deep/heart-reduced` (H1 endpoint, added 2026-11-25)
 - `flutterfire configure` not run (app uses demo FirebaseOptions + the Auth and Firestore emulators).
   Date of birth, sex, contact are asked ONLY at Create Account (written to `users/{uid}` in the same
   step; if that write fails the new Auth account is deleted). google_fonts 9 uses the separate
@@ -146,12 +145,16 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
   feature lists; forms must match the contract
 
 ## Current status
-As of 2026-11-17. All 4 models are fully trained (`ml/models/*.joblib`) and served by the API; the app
-calls the real API (U0-U5 in `docs/improvement_plan.md` done). Datasets are final (decisions log in
-`docs/improvement_plan.md`). `ml/`, `backend/` and `mobile/` were rewritten in the readable style
-below with no behaviour change (commits f19c049, eda6aca, 3d53536). Test-set F1, ensemble vs best single
-model: heart 0.843 vs RF 0.863, stroke 0.237 vs RF 0.237, diabetes 0.807 vs RF 0.809; repeated CV finds
-no significant F1 difference (heart, stroke). Next: H1, then M2 for diabetes, then CP4 review.
+As of 2026-11-25. All models are trained and served by the API; the app calls the real API (U0-U5 in
+`docs/improvement_plan.md` done). Datasets are final (decisions log in `docs/improvement_plan.md`).
+`ml/`, `backend/` and `mobile/` were rewritten in the readable style below with no behaviour change
+(commits f19c049, eda6aca, 3d53536). Test-set F1, ensemble vs best single model: heart 0.843 vs RF 0.863,
+stroke 0.237 vs RF 0.237, diabetes 0.807 vs RF 0.809; repeated CV finds no significant F1 difference
+(heart, stroke). H1, M2 and M3 are done. CP4 (2026-11-25) approved two registry models, which the API
+now loads (`MODEL_FILES` in `backend/app/main.py`): the M3-tuned stroke model (RF min_samples_leaf 10,
+SMOTE-Tomek off; test F1 0.284 vs 0.237) and the reduced heart model (`/predict/deep/heart-reduced`,
+test F1 0.840). The old `ml/models/layer2_stroke.joblib` is kept for rollback. Next: app call for the
+reduced heart endpoint, Ch 4.3 update, Objective 3 wording (open).
 
 ## Preferences
 - Reply in English only
