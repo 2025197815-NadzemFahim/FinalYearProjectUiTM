@@ -4,7 +4,8 @@ Run from the repo root with the venv active:
     uvicorn backend.app.main:app --reload
 Then open http://127.0.0.1:8000/docs to try every endpoint in the browser.
 
-Set MODEL_SUFFIX to load dev models, e.g. MODEL_SUFFIX=_dev900.
+Set MODEL_SUFFIX to load dev models, e.g. MODEL_SUFFIX=_dev900 (a model without a
+dev version loads its normal file from MODEL_FILES).
 Database: see docs/DATABASE.md (set FIRESTORE_EMULATOR_HOST to use the emulator).
 """
 import os
@@ -19,7 +20,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app import db
 from backend.app.auth import optional_uid, required_uid
 from backend.app.conversion import quick_to_brfss
-from backend.app.schemas import DiabetesInput, HeartInput, QuickPredictionInput, StrokeInput
+from backend.app.schemas import (DiabetesInput, HeartInput, HeartReducedInput,
+                                 QuickPredictionInput, StrokeInput)
 from ml import config
 from ml.data import prepare_features
 
@@ -30,21 +32,46 @@ DISCLAIMER = ("This is a screening estimate, not a medical diagnosis. "
               "Please consult a healthcare professional.")
 MODELS: dict = {}
 
+# Which file each model is loaded from, inside ml/models/.
+# Checkpoint 4 (2026-11-25) approved two models from the model registry:
+#   layer2_stroke         the tuned stroke model (M3: Random Forest min_samples_leaf 10,
+#                         SMOTE-Tomek off). The older ml/models/layer2_stroke.joblib is
+#                         kept, so switching back is a one-line change here.
+#   layer2_heart_reduced  the heart model without the 3 stress-test readings (H1)
+MODEL_FILES = {
+    "layer1_general": "layer1_general.joblib",
+    "layer2_heart": "layer2_heart.joblib",
+    "layer2_heart_reduced": ("registry/layer2_heart_reduced_stack-xgb-rf-knn-lgbm"
+                             "_uci-v1_f1-0.817_20261119-2232.joblib"),
+    "layer2_stroke": ("registry/layer2_stroke_full_stack-xgb-rf-knn-lgbm"
+                      "_kaggle-v1_f1-0.263_20261125-2025.joblib"),
+    "layer2_diabetes": "layer2_diabetes.joblib",
+}
+
 # Note: endpoints and request bodies are described with # comments. A docstring
 # would also appear as text on the /docs page (predict_quick's docstring does).
+
+
+def model_path(name: str):
+    """The file a model is loaded from: its MODEL_FILES entry, or its small dev
+    version (e.g. layer2_heart_dev900.joblib) when MODEL_SUFFIX is set and one exists."""
+    if SUFFIX:
+        dev = config.MODELS / f"{name}{SUFFIX}.joblib"
+        if dev.exists():
+            return dev
+    return config.MODELS / MODEL_FILES[name]
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Runs when the server starts (before `yield`) and when it stops (after `yield`)."""
     # Load every model once at startup, not on every request
-    layer2_names = [f"layer2_{n}" for n in config.LAYER2]
-    names = ["layer1_general"] + layer2_names
-    for name in names:
-        path = config.MODELS / f"{name}{SUFFIX}.joblib"
+    for name in MODEL_FILES:
+        path = model_path(name)
         # A model that isn't trained yet is skipped (its endpoint then answers 503)
         if path.exists():
             MODELS[name] = joblib.load(path)
+            print(f"  {name:22s} <- {path.relative_to(config.MODELS)}")
     print(f"Loaded models: {sorted(MODELS)}")
     db.init_db()
     yield
@@ -136,14 +163,23 @@ def predict_quick(body: QuickPredictionInput):
 
 
 # ------------------------------------------------------------ Layer 2
-def _deep(name: str, row: dict, notes: list, body, uid: str | None):
-    """Shared by the three deep checks: predict, explain, and save for signed-in users."""
-    spec = config.LAYER2[name]
+def _deep(name: str, row: dict, notes: list, body, uid: str | None, role: str = "full"):
+    """Shared by the deep checks: predict, explain, and save for signed-in users.
+
+    role "full" uses all the disease's readings (model layer2_<name>); another role
+    uses fewer readings (e.g. heart "reduced" -> model layer2_heart_reduced)."""
+    # The readings and the model of this role
+    if role == "full":
+        spec = config.LAYER2[name]
+        model_key = f"layer2_{name}"
+    else:
+        spec = config.LAYER2_ROLES[name][role]
+        model_key = f"layer2_{name}_{role}"
     frame = pd.DataFrame([row])
     X = prepare_features(frame, spec["numeric"], spec["categorical"])
 
     # Probability of class 1 ("has the disease") for our one row, as a percentage
-    model = _model(f"layer2_{name}")
+    model = _model(model_key)
     proba = model.predict_proba(X)
     risk_fraction = float(proba[0, 1])
     risk = round(risk_fraction * 100, 1)
@@ -160,7 +196,8 @@ def _deep(name: str, row: dict, notes: list, body, uid: str | None):
     # deep-check results are persisted; quick predictions are not)
     if uid is not None:
         inputs = body.model_dump()
-        model_name = f"layer2_{name}{SUFFIX}"
+        # The exact model file that produced this risk (traceability, docs/DATABASE.md)
+        model_name = model_path(model_key).stem
         out["result_id"] = db.save_deep_check(uid, name, inputs, risk, explanation, model_name)
     return out
 
@@ -192,6 +229,30 @@ def predict_heart(b: HeartInput, uid: str | None = Depends(optional_uid)):
     if b.st_depression >= 2:
         notes.append("ST depression of 2 or more is associated with higher risk.")
     return _deep("heart", row, notes, b, uid)
+
+
+# Heart deep check WITHOUT an exercise stress test (reduced model, H1, approved at
+# Checkpoint 4 on 2026-11-25): the 7 readings that need no hospital stress test.
+# A separate path, so the full heart check above is unchanged.
+@app.post("/predict/deep/heart-reduced")
+def predict_heart_reduced(b: HeartReducedInput, uid: str | None = Depends(optional_uid)):
+    row = {
+        "age": b.age,
+        "sex": b.sex.capitalize(),                 # "Male" / "Female", as in the dataset
+        "cp": b.chest_pain_type,                   # chest pain type
+        "trestbps": b.resting_bp,                  # resting blood pressure
+        "chol": b.cholesterol,
+        "fbs": b.fasting_blood_sugar_over_120,     # fasting blood sugar > 120 mg/dL
+        "restecg": b.resting_ecg,                  # resting ECG result
+    }
+
+    # Plain-language notes for readings outside their usual range
+    notes = []
+    if b.resting_bp >= 140:
+        notes.append("Resting blood pressure is in the hypertensive range (>= 140 mmHg).")
+    if b.cholesterol >= 240:
+        notes.append("Total cholesterol is high (>= 240 mg/dL).")
+    return _deep("heart", row, notes, b, uid, role="reduced")
 
 
 # Stroke deep check: app field names -> the column names of the stroke dataset
