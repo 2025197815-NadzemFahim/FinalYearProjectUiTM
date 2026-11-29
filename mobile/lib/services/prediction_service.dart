@@ -36,18 +36,65 @@ abstract class PredictionService {
   /// holds the model's notes and the disclaimer.
   Future<RiskResult> deepCheck(Disease disease, Map<String, Object> request);
 
-  /// Short sentence for the Quick Prediction Result cards (Figure 3.20).
-  static String quickSummary(RiskResult r) =>
-      'Your responses indicate a ${r.level.word} risk of ${r.disease.label.toLowerCase()}. '
-      'Continue to the deep check for a more detailed evaluation.';
+  /// Short text for the Quick Prediction Result cards (Figure 3.20): the risk
+  /// level, how the result compares with the average, and the next step.
+  static String quickSummary(RiskResult r) {
+    // Quick diabetes: the API's % is 1 - P(no diabetes), so it covers both
+    final String whatThePercentIs;
+    if (r.disease == Disease.diabetes) {
+      whatThePercentIs = ' (${r.percentText}% = your chance of prediabetes or diabetes)';
+    } else {
+      whatThePercentIs = '';
+    }
+    return 'Your responses indicate a ${r.level.word} risk of '
+        '${r.disease.label.toLowerCase()}$whatThePercentIs. ${comparedWithAverage(r)} '
+        'Continue to the deep check for a more detailed evaluation.';
+  }
+
+  /// Two sentences: (A) how many people in the training data had the disease,
+  /// (B) whether this result is below, above or several times that.
+  static String comparedWithAverage(RiskResult r) {
+    final check = r.check;
+
+    // Sentence A: "about 9 in 100" (from the exact average, 9.42)
+    final inHundred = check.average.round();
+    final sentenceA = '${check.intro} about $inHundred in 100 ${check.who}.';
+
+    // Sentence B: compare with the average, rounded like the result (9.42 -> 9.4),
+    // so the words agree with the colour; "N times" uses the exact average
+    final ratio = r.percent / check.average;
+    final String sentenceB;
+    if (r.percent < check.averageRounded) {
+      sentenceB = 'Your result is below that.';
+    } else if (ratio < 2) {
+      sentenceB = 'Your result is above that.';
+    } else {
+      sentenceB = 'Your result is about ${ratio.round()} times that.';
+    }
+    return '$sentenceA $sentenceB';
+  }
+
+  /// The readings each deep-check model weighs most, in plain words (only what
+  /// the form or the saved details really give it: models/deep_check_form.dart).
+  static String _keyReadings(RiskResult r) {
+    if (r.disease == Disease.heart && r.withoutStressTest) {
+      return 'chest pain, blood pressure and cholesterol';
+    } else {
+      return switch (r.disease) {
+        Disease.heart => 'chest pain, blood pressure, cholesterol and your stress-test results',
+        Disease.diabetes => 'HbA1c, blood glucose, BMI and age',
+        Disease.stroke => 'age, blood pressure, heart disease, blood glucose, BMI and smoking',
+      };
+    }
+  }
 
   /// Paragraph for the Deep-Check Result screen (Figure 3.22), ending with the
   /// disclaimer the report requires ("a screening estimate, not a diagnosis").
   static String deepExplanation(RiskResult r) =>
       'Based on your deep check responses, the model estimates ${_article(r.percent)} '
       '${r.percentText}% likelihood of elevated ${r.disease.label.toLowerCase()} risk, '
-      'reflecting patterns across key indicators such as blood pressure, cholesterol, and '
-      'lifestyle habits. This is a screening estimate, not a diagnosis. We recommend '
+      'reflecting patterns across key indicators such as ${_keyReadings(r)}. '
+      '${comparedWithAverage(r)} This is a screening estimate, not a diagnosis. We recommend '
       'consulting a healthcare professional for further evaluation.';
 
   /// The same disclaimer the API sends (backend/app/main.py DISCLAIMER).
@@ -63,7 +110,7 @@ abstract class PredictionService {
     String disclaimer = PredictionService.disclaimer,
   }) {
     final risk = 'The model estimates ${_article(r.percent)} ${r.percentText}% likelihood of '
-        '${r.disease.label.toLowerCase()}.';
+        '${r.disease.label.toLowerCase()}. ${comparedWithAverage(r)}';
 
     // One "bullet + note" line per note
     final bulletLines = [for (final note in notes) '• $note'];
@@ -113,6 +160,7 @@ class ApiPredictionService implements PredictionService {
         RiskResult(
           disease: _diseases[r['disease']]!,
           percent: (r['risk_percent'] as num).toDouble(),
+          quick: true, // Quick Prediction: uses the quick models' cut-offs
         ),
     ];
     results.sort((a, b) => b.percent.compareTo(a.percent)); // already sorted; kept to be safe
@@ -144,7 +192,8 @@ class ApiPredictionService implements PredictionService {
     // The model's notes as text, and the risk
     final notes = [for (final note in body['explanation'] as List) '$note'];
     final percent = (body['risk_percent'] as num).toDouble();
-    final result = RiskResult(disease: disease, percent: percent);
+    final result =
+        RiskResult(disease: disease, percent: percent, withoutStressTest: withoutStressTest);
 
     // The API's own disclaimer, or ours if it sent none
     final disclaimer = body['disclaimer'] as String? ?? PredictionService.disclaimer;
@@ -223,9 +272,9 @@ class DemoPredictionService implements PredictionService {
     await Future.delayed(const Duration(milliseconds: 600)); // pretend network delay
     final results = [
       // Sample values from Figure 3.20
-      const RiskResult(disease: Disease.heart, percent: 50),
-      const RiskResult(disease: Disease.diabetes, percent: 40),
-      const RiskResult(disease: Disease.stroke, percent: 20),
+      const RiskResult(disease: Disease.heart, percent: 50, quick: true),
+      const RiskResult(disease: Disease.diabetes, percent: 40, quick: true),
+      const RiskResult(disease: Disease.stroke, percent: 20, quick: true),
     ];
     results.sort((a, b) => b.percent.compareTo(a.percent)); // highest first
     return results;
