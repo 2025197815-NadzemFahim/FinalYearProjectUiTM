@@ -121,18 +121,21 @@ class ApiPredictionService implements PredictionService {
 
   @override
   Future<RiskResult> deepCheck(Disease disease, Map<String, Object> request) async {
-    // Heart without the stress-test readings = the reduced model (task H1). It has
-    // no API endpoint until that model is trained and approved (AI phase).
-    if (disease == Disease.heart && !request.containsKey('max_heart_rate')) {
-      throw const PredictionFailure(
-          'The check without a stress test will be available once its AI model is ready. '
-          'For now, choose "Yes" if you have stress-test results.');
+    // Heart without the stress-test readings = the reduced model (task H1),
+    // which has its own endpoint: /predict/deep/heart-reduced (7 readings)
+    final withoutStressTest =
+        disease == Disease.heart && !request.containsKey('max_heart_rate');
+
+    final String path;
+    if (withoutStressTest) {
+      path = 'heart-reduced';
+    } else {
+      path = switch (disease) {
+        Disease.heart => 'heart',
+        Disease.stroke => 'stroke',
+        Disease.diabetes => 'diabetes',
+      };
     }
-    final path = switch (disease) {
-      Disease.heart => 'heart',
-      Disease.stroke => 'stroke',
-      Disease.diabetes => 'diabetes',
-    };
     // Signed in -> send the login token, so the backend saves the result to the
     // user's history in Firestore (FR-10). Without it the check still works.
     final token = await idToken();
@@ -150,6 +153,7 @@ class ApiPredictionService implements PredictionService {
       disease: disease,
       percent: result.percent,
       explanation: PredictionService.explainWithNotes(result, notes, disclaimer: disclaimer),
+      withoutStressTest: withoutStressTest,
     );
   }
 
@@ -236,6 +240,9 @@ class DemoPredictionService implements PredictionService {
       Disease.diabetes => 62,
       Disease.stroke => 35,
     };
-    return RiskResult(disease: disease, percent: percent);
+    // Heart without the stress-test readings: marked like the real reduced check
+    final withoutStressTest =
+        disease == Disease.heart && !request.containsKey('max_heart_rate');
+    return RiskResult(disease: disease, percent: percent, withoutStressTest: withoutStressTest);
   }
 }

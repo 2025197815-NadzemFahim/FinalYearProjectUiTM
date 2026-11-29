@@ -72,8 +72,8 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - Backend on emulators: set `$env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8080"` and
   `$env:FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099"` before `uvicorn`; without them the DB is disabled
   and deep checks are just not saved
-- Flutter (in `mobile/`): `flutter run -d chrome` (emulators + `uvicorn` running), `flutter test` (56 tests:
-  11 payload mapping + 7 prediction service + 4 session (shared-device privacy) + 7 Firestore maps +
+- Flutter (in `mobile/`): `flutter run -d chrome` (emulators + `uvicorn` running), `flutter test` (58 tests:
+  11 payload mapping + 8 prediction service + 4 session (shared-device privacy) + 8 Firestore maps +
   15 auth/flow widget + 12 guides/profile, no emulator or API needed), `flutter analyze`. Android
   emulator reaches the PC at 10.0.2.2 (handled in config). Don't run `dart format` over the whole tree:
   it collapses the hand-aligned end-of-line comments
@@ -106,8 +106,6 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - Git identity configured, remote is on GitHub (private)
 
 ## Not done yet
-- The app's "no stress test" heart path still shows a message: `mobile/lib/services/prediction_service.dart`
-  must call the new `POST /predict/deep/heart-reduced` (H1 endpoint, added 2026-11-25)
 - `flutterfire configure` not run (app uses demo FirebaseOptions + the Auth and Firestore emulators).
   Date of birth, sex, contact are asked ONLY at Create Account (written to `users/{uid}` in the same
   step; if that write fails the new Auth account is deleted). google_fonts 9 uses the separate

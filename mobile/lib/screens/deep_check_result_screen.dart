@@ -72,6 +72,14 @@ class DeepCheckResultScreen extends StatelessWidget {
                 // Colour comes from the risk level: red high, orange moderate, green low.
                 style: AppFonts.body(size: 64, color: result.level.color),
               ),
+              // ---- heart without a stress test: the same note as on the form
+              if (result.withoutStressTest)
+                Text(
+                  RiskResult.noStressTestNote,
+                  key: const Key('noStressTestNote'),
+                  textAlign: TextAlign.center,
+                  style: AppFonts.body(size: 12, color: AppColors.hint),
+                ),
               const SizedBox(height: 16),
               ExpandableCard(
                 title: result.disease.label,

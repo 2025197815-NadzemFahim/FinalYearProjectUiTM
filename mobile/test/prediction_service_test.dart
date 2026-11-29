@@ -68,17 +68,32 @@ void main() {
     expect(sent.headers.containsKey('Authorization'), isFalse);
   });
 
-  test('heart without stress-test readings: clear message, nothing sent', () async {
-    var calls = 0;
+  test('heart without stress-test readings: sent to the reduced model, marked as such', () async {
+    late http.Request sent;
     final s = serviceWith((req) async {
-      calls++;
-      return json({});
+      sent = req;
+      return json({'disease': 'heart', 'risk_percent': 41.2,
+          'explanation': ['Resting blood pressure is in the hypertensive range (>= 140 mmHg).'],
+          'disclaimer': 'd', 'result_id': 'r2'});
     });
-    await expectLater(
-        s.deepCheck(Disease.heart, {'resting_bp': 146}),
-        throwsA(isA<PredictionFailure>()
-            .having((e) => e.message, 'message', contains('without a stress test'))));
-    expect(calls, 0);
+    final r = await s.deepCheck(Disease.heart, {'resting_bp': 146});
+    expect(sent.url.path, '/predict/deep/heart-reduced');
+    expect(sent.headers['Authorization'], 'Bearer tok123'); // still saved to History
+    expect(jsonDecode(sent.body), {'resting_bp': 146});
+    expect(r.percentText, '41.2');
+    expect(r.withoutStressTest, isTrue);
+    expect(r.explanation, contains('• Resting blood pressure'));
+  });
+
+  test('heart WITH stress-test readings: full model, not marked', () async {
+    late http.Request sent;
+    final s = serviceWith((req) async {
+      sent = req;
+      return json({'risk_percent': 60.0, 'explanation': [], 'disclaimer': 'd'});
+    });
+    final r = await s.deepCheck(Disease.heart, {'max_heart_rate': 150});
+    expect(sent.url.path, '/predict/deep/heart');
+    expect(r.withoutStressTest, isFalse);
   });
 
   test('a reading the API rejects (422) names the field', () async {

@@ -46,11 +46,21 @@ enum RiskLevel {
 
 /// One prediction: which disease, and how likely.
 class RiskResult {
-  const RiskResult({required this.disease, required this.percent, this.explanation});
+  const RiskResult({
+    required this.disease,
+    required this.percent,
+    this.explanation,
+    this.withoutStressTest = false,
+  });
 
   final Disease disease;
-  final double percent;        // 0-100; the API gives one decimal (e.g. 70.4, 0.2)
-  final String? explanation;   // deep checks: the API's notes + disclaimer
+  final double percent;         // 0-100; the API gives one decimal (e.g. 70.4, 0.2)
+  final String? explanation;    // deep checks: the API's notes + disclaimer
+  final bool withoutStressTest; // heart only: made by the reduced model (7 readings)
+
+  /// The small note shown for a heart check without a stress test.
+  static const noStressTestNote =
+      'Check without a stress test: uses 7 readings, slightly less precise.';
 
   RiskLevel get level => RiskLevel.fromPercent(percent);
 
