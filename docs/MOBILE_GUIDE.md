@@ -62,7 +62,7 @@ The app automatically uses `10.0.2.2` — the Android emulator's address for you
 API with `uvicorn backend.app.main:app --host 0.0.0.0`. The same address is used for both
 (`config/api_config.dart`).
 
-**Tests** (no emulator or API needed, ~10 s): `flutter test` → expect `All tests passed!` (56 tests).
+**Tests** (no emulator or API needed, ~10 s): `flutter test` → expect `All tests passed!` (58 tests).
 **Lint:** `flutter analyze` → expect `No issues found!`
 
 **Formatting.** The code lines up end-of-line comments by hand so they read like a table.
@@ -122,7 +122,7 @@ More concepts, explained for this project: `docs/UI_GUIDE.md` §7.
 
 | Service | Now | Next |
 |---|---|---|
-| `ApiPredictionService` (`services/prediction_service.dart`) | ✅ **real AI**: `POST /predict/quick` and `/predict/deep/{disease}`; sends the login token so deep checks are saved; clear messages for every failure. Requests are built in `models/api_payloads.dart` | the "no stress test" heart check gets its endpoint after the reduced model (H1) is trained and approved; until then it shows a message |
+| `ApiPredictionService` (`services/prediction_service.dart`) | ✅ **real AI**: `POST /predict/quick` and `/predict/deep/{disease}`; sends the login token so deep checks are saved; clear messages for every failure. Requests are built in `models/api_payloads.dart` | the "no stress test" heart check (no `max_heart_rate` in the request) goes to `/predict/deep/heart-reduced` (H1 model, 7 readings); its result and History card are marked "no stress test" |
 | `ProfileService` (`services/profile_service.dart`) | ✅ **Firestore** `users/{uid}`: loaded at every login, saved by My details / Medical history / Lifestyle check (field names in `services/firestore_maps.dart`). A failed save shows *"Could not save"* and keeps the screen open; a failed load shows a red banner on Main with *Try again* | — |
 | `HistoryService` (`services/history_service.dart`) | ✅ **Firestore** `users/{uid}/deepCheckResults`, newest first (max 100); pull down on History to refresh | — |
 | `TutorialService` (`services/tutorial_service.dart`) | ✅ Health guides from `assets/tutorials.json` (inside the app, works offline) | add video links (`video.url`) |

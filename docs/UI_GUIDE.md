@@ -159,7 +159,7 @@ mobile/lib/
     ├── error_dialog.dart             the error popup
     └── phone_width.dart              keeps screens phone-width in a wide browser
 mobile/assets/tutorials.json          the text of the 10 Health guides (edit it, no Dart needed)
-mobile/test/                          56 tests (see docs/MOBILE_GUIDE.md §1)
+mobile/test/                          58 tests (see docs/MOBILE_GUIDE.md §1)
 ```
 
 **How the screens connect:**
@@ -257,7 +257,7 @@ An iPhone needs a Mac with Xcode, so on Windows use Chrome or Android.
 
 ```powershell
 flutter analyze   # expect: No issues found!
-flutter test      # expect: All tests passed!  (56 tests, no emulator needed)
+flutter test      # expect: All tests passed!  (58 tests, no emulator needed)
 ```
 
 ### 5.5 Common errors
@@ -681,7 +681,7 @@ if (percent >= 50) return RiskLevel.high;
 - [x] Fonts from the mockups (Poppins, Young Serif, Lato via `google_fonts`)
 
 **How it was checked (2026-11-11):**
-- `flutter analyze` reports no issues; `flutter test`: 56 tests pass.
+- `flutter analyze` reports no issues; `flutter test`: 58 tests pass.
 - `flutter build web --release` against the Firebase emulators and the API (dev models), viewed at
   375 × 812 with a seeded account: Main (banner → guide), Profile, My Activity (2 saved results
   read from Firestore), Settings (About; Change password on the Auth emulator), Privacy &
@@ -697,7 +697,7 @@ if (percent >= 50) return RiskLevel.high;
 
 | # | Item | Now | To make it real |
 |---|---|---|---|
-| 1 | Heart check without a stress test | Asks the 7 readings, then shows a message | Train and approve the reduced model (H1), then add its endpoint (`docs/MOBILE_GUIDE.md` §4) |
+| 1 | Heart check without a stress test | ✅ Done 2026-11-29: asks the 7 readings and calls `/predict/deep/heart-reduced` (H1 model); the result shows the "slightly less precise" note and History marks it "(no stress test)" | - |
 | 2 | Diabetes / Stroke deep-check forms | Built from the data dictionary (no mockup) | Confirm the fields with your supervisor |
 | 3 | Banners and info cards | Drawn with gradients and icons, because the mockup uses third-party posters; a tap opens a Health guide | Add your own images to `assets/` and use `DecorationImage` (comment in `_Banner`) |
 | 4 | Health guide videos | Every guide shows "Video coming soon" (`video.url` is null) | Put a link in `"url"` in `tutorials.json` and add `url_launcher` to open it (comment in `_VideoBox`) |

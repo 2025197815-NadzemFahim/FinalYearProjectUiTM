@@ -150,7 +150,13 @@ class FirestoreMaps {
       return null;
     }
 
-    final result = RiskResult(disease: disease, percent: percent);
+    // The backend saves the model file's name: the reduced heart model's name
+    // contains "heart_reduced" (a heart check without a stress test)
+    final modelName = _string(doc['modelName']) ?? '';
+    final withoutStressTest = modelName.contains('heart_reduced');
+
+    final result = RiskResult(
+        disease: disease, percent: percent, withoutStressTest: withoutStressTest);
 
     // The model's notes as text (no notes saved = an empty list)
     final savedNotes = doc['explanation_text'] as List? ?? const [];

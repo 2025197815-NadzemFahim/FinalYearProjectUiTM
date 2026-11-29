@@ -266,7 +266,7 @@ class _DeepCheckInputScreenState extends State<DeepCheckInputScreen> {
         if (_isHeart && _stressTest == false)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text('Check without a stress test: uses 7 readings, slightly less precise.',
+            child: Text(RiskResult.noStressTestNote, // also shown on the result
                 style: AppFonts.body(size: 12, color: AppColors.hint)),
           ),
         SavedDetailsCard(services: widget.services),

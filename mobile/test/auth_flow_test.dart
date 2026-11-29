@@ -399,6 +399,8 @@ void main() {
     expect(find.text('ST Depression'), findsNothing);
     await scrollAndTap(tester, find.byKey(const Key('deepCheckSubmit')));
     expect(find.byKey(const Key('deepPercent')), findsOneWidget);
+    // The result repeats the "slightly less precise" note
+    expect(find.byKey(const Key('noStressTestNote')), findsOneWidget);
   });
 
   testWidgets('no date of birth/sex from Create Account -> explained, not asked again',

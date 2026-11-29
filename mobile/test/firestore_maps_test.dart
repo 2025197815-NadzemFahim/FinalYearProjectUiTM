@@ -108,6 +108,16 @@ void main() {
       expect(entry.date, when);
       expect(entry.explanation, contains('• Resting blood pressure is high.'));
       expect(entry.explanation, endsWith(PredictionService.disclaimer));
+      expect(entry.result.withoutStressTest, isFalse); // no modelName saved
+    });
+
+    test('a result from the reduced heart model is marked "no stress test"', () {
+      final entry = FirestoreMaps.fromResultDoc({
+        'diseaseType': 'heart',
+        'risk_percentage': 41.2,
+        'modelName': 'layer2_heart_reduced_stack-xgb-rf-knn-lgbm_uci-v1_f1-0.817_20261119-2232',
+      }, title: 'Diagnosis 4')!;
+      expect(entry.result.withoutStressTest, isTrue);
     });
 
     test('a result the app cannot show is skipped', () {
