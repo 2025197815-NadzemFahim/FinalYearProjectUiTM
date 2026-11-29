@@ -99,7 +99,7 @@ mobile/lib/
 │   └── firebase_config.dart          emulator now, real Firebase later; emulator ports
 ├── theme/app_theme.dart              AppColors, AppFonts (Poppins / Young Serif / Lato), AppTheme
 ├── models/
-│   ├── disease.dart                  Disease enum (+ icon), RiskLevel (low/moderate/high), RiskResult
+│   ├── disease.dart                  Disease enum (+ icon), RiskCheck (cut-offs per model), RiskLevel (low/moderate/high), RiskResult
 │   ├── user_details.dart             the saved details: UserProfile, MedicalHistory, LifestyleAnswers
 │   ├── api_payloads.dart             answers → the exact API request bodies (incl. income percentile)
 │   ├── deep_check_form.dart          the questions for each disease's deep-check form (+ guide ids)
@@ -159,7 +159,7 @@ mobile/lib/
     ├── error_dialog.dart             the error popup
     └── phone_width.dart              keeps screens phone-width in a wide browser
 mobile/assets/tutorials.json          the text of the 10 Health guides (edit it, no Dart needed)
-mobile/test/                          58 tests (see docs/MOBILE_GUIDE.md §1)
+mobile/test/                          75 tests (see docs/MOBILE_GUIDE.md §1)
 ```
 
 **How the screens connect:**
@@ -257,7 +257,7 @@ An iPhone needs a Mac with Xcode, so on Windows use Chrome or Android.
 
 ```powershell
 flutter analyze   # expect: No issues found!
-flutter test      # expect: All tests passed!  (58 tests, no emulator needed)
+flutter test      # expect: All tests passed!  (75 tests, no emulator needed)
 ```
 
 ### 5.5 Common errors
@@ -386,7 +386,7 @@ text moves to a second line instead of cutting the title off.
 |---|---|---|---|---|
 | Circle with tick | deep_check_result_screen | `Container(shape: circle, border)` + `Icon(Icons.check)` | Done indicator | `175` size, border width/colour |
 | 80% | deep_check_result_screen | `Text` with `result.level.color` | Risk | `size: 64` |
-| Risk colour | `models/disease.dart` | `RiskLevel.fromPercent` | red/orange/green | thresholds (60 / 30) |
+| Risk colour | `models/disease.dart` | `RiskLevel.fromPercent` + `RiskCheck` | red/orange/green, with its own cut-offs for each of the 7 checks | each check's `average` and `threshold` in `RiskCheck` (green below the smaller, red from the bigger) |
 | Explanation card | expandable_card | `ExpandableCard(initiallyExpanded: true)` | Details + disclaimer | text in `PredictionService.deepExplanation` |
 | "What does this result mean?" | deep_check_result_screen | `TextButton.icon(key: 'resultGuide')` | Opens the results guide | text |
 
@@ -651,15 +651,17 @@ _BannerData(
 ```
 </details>
 
-### Exercise 8 (stretch) · Change the risk thresholds
-**File:** `models/disease.dart` · **Method:** `RiskLevel.fromPercent`
-**Do:** make "high" start at 50% instead of 60%.
-**Observe:** the Quick Result sentence for Heart Disease (50%) now says "high risk", and the
-colour of matching History results changes. Your supervisor may want these numbers in the report.
+### Exercise 8 (stretch) · Change one check's cut-offs
+**File:** `models/disease.dart` · **Enum:** `RiskCheck`
+Each check has two numbers: green is below the smaller one, red starts at the bigger one.
+**Do:** make red start at 30% for the deep stroke check (its `threshold` is 12.23).
+**Observe:** in History (sample cards, no API), "Stroke · 18%" turns from red to orange, while
+"Stroke · 35%" stays red. Quick stroke results don't change: they use `quickStroke`.
+Put the original number back afterwards: it comes from report Table 4.6.
 <details><summary>Solution</summary>
 
 ```dart
-if (percent >= 50) return RiskLevel.high;
+deepStroke(average: 4.9, threshold: 30,
 ```
 </details>
 
@@ -681,7 +683,7 @@ if (percent >= 50) return RiskLevel.high;
 - [x] Fonts from the mockups (Poppins, Young Serif, Lato via `google_fonts`)
 
 **How it was checked (2026-11-11):**
-- `flutter analyze` reports no issues; `flutter test`: 58 tests pass.
+- `flutter analyze` reports no issues; `flutter test`: 75 tests pass.
 - `flutter build web --release` against the Firebase emulators and the API (dev models), viewed at
   375 × 812 with a seeded account: Main (banner → guide), Profile, My Activity (2 saved results
   read from Firestore), Settings (About; Change password on the Auth emulator), Privacy &
@@ -704,7 +706,7 @@ if (percent >= 50) return RiskLevel.high;
 | 5 | My Activity, Settings, Privacy & Security, Health guides | No mockup; built in the same style as My details | Show them to your supervisor, or add mockups to the report |
 | 6 | Profile photo | The name's initials in the ring; no camera badge | Needs `image_picker` + Firebase Storage (comment in `_ProfilePhoto`) |
 | 7 | Deleting an account | Not in the app; Privacy & Security says so; the rules block deletes | A delete flow: the backend removes the results and the profile, then the Auth account |
-| 8 | Risk colours and words | below 30 low, 30–60 moderate, above 60 high | Not in the report; agree on thresholds |
+| 8 | Risk colours and words | ✅ Done 2026-11-30: own cut-offs for each of the 7 checks (`RiskCheck` in `models/disease.dart`): green below the training-data average, red from the model threshold (Table 4.6), orange in between; the result text compares the % with that average | Confirm the rule with your supervisor and describe it in the report |
 | 9 | Income percentile | DOSM HIES 2024 deciles (Table 3) in `dosmIncomePercentiles` (`models/api_payloads.dart`) | Replace the nine numbers when DOSM publishes a newer survey |
 | 10 | History card second line | Shows disease + % (empty in mockup) | Remove the `Text` in `_HistoryCard` if you prefer the mockup exactly |
 | 11 | Eye icon on Create Account | On Password (the mockup shows it on E-mail) | Looks like a mockup slip |

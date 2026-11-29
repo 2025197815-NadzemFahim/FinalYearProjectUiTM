@@ -62,7 +62,7 @@ The app automatically uses `10.0.2.2` — the Android emulator's address for you
 API with `uvicorn backend.app.main:app --host 0.0.0.0`. The same address is used for both
 (`config/api_config.dart`).
 
-**Tests** (no emulator or API needed, ~10 s): `flutter test` → expect `All tests passed!` (58 tests).
+**Tests** (no emulator or API needed, ~10 s): `flutter test` → expect `All tests passed!` (75 tests).
 **Lint:** `flutter analyze` → expect `No issues found!`
 
 **Formatting.** The code lines up end-of-line comments by hand so they read like a table.

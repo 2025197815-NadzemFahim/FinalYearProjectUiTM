@@ -165,14 +165,15 @@
       "sections": [
         {
           "heading": "The percentage",
-          "text": "The AI compares your answers with patterns in large health datasets and estimates how likely the disease is for people like you. Roughly, 30% means that about 30 in 100 people with answers like yours have the disease."
+          "text": "The AI compares your answers with patterns in large health datasets and estimates how likely the disease is for people like you. Roughly, 30% means that about 30 in 100 people with answers like yours have the disease. The numbers come from the data the model learned from. The heart deep check learned from hospital patients who were sent for heart tests, so its numbers run higher. The quick diabetes percentage covers prediabetes and diabetes together."
         },
         {
           "heading": "The colours",
+          "text": "The cut-offs are different for each disease and each check, because some diseases are rare (stroke: about 4 in 100 people) and some are common (heart patients in hospital: about 55 in 100).",
           "bullets": [
-            "Green (below 30%): low risk.",
-            "Orange (30 to 60%): moderate risk.",
-            "Red (above 60%): high risk."
+            "Green: below the average for people in the data the model learned from.",
+            "Orange: in between.",
+            "Red: at or above the point where the model judges the disease likely."
           ]
         },
         {

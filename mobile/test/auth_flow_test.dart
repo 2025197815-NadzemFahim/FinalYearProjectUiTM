@@ -318,7 +318,7 @@ void main() {
     await scrollAndTap(tester, find.byKey(const Key('quickCheck')));
     expect(find.text('Heart Disease'), findsOneWidget);
     expect(find.text('50%'), findsOneWidget);
-    expect(find.textContaining('moderate risk of heart disease'), findsOneWidget);
+    expect(find.textContaining('high risk of heart disease'), findsOneWidget);
 
     // Deep Check -> heart asks about the stress test first -> full form
     await tester.tap(find.byKey(const Key('deepCheck-heart')));

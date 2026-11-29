@@ -72,9 +72,9 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - Backend on emulators: set `$env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8080"` and
   `$env:FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099"` before `uvicorn`; without them the DB is disabled
   and deep checks are just not saved
-- Flutter (in `mobile/`): `flutter run -d chrome` (emulators + `uvicorn` running), `flutter test` (58 tests:
+- Flutter (in `mobile/`): `flutter run -d chrome` (emulators + `uvicorn` running), `flutter test` (75 tests:
   11 payload mapping + 8 prediction service + 4 session (shared-device privacy) + 8 Firestore maps +
-  15 auth/flow widget + 12 guides/profile, no emulator or API needed), `flutter analyze`. Android
+  15 auth/flow widget + 12 guides/profile + 17 risk labels, no emulator or API needed), `flutter analyze`. Android
   emulator reaches the PC at 10.0.2.2 (handled in config). Don't run `dart format` over the whole tree:
   it collapses the hand-aligned end-of-line comments
 - DB tool: `python -m backend.db_tool seed|users|history <email>|token <email>|reset`
