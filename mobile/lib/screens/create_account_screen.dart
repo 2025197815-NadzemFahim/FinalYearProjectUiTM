@@ -299,11 +299,11 @@ class _SexToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 34,
-      padding: const EdgeInsets.all(3), // the grey border around the white pill
+      height: 48, // easy to tap
+      padding: const EdgeInsets.all(4), // the grey border around the white pill
       decoration: BoxDecoration(
         color: AppColors.segmentTrack,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusButton),
       ),
       child: Row(
         children: [
@@ -313,15 +313,18 @@ class _SexToggle extends StatelessWidget {
                 onTap: () => onChanged(option),
                 // AnimatedContainer animates the white highlight sliding across.
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
+                  duration: AppTheme.motion(context, AppTheme.fast),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: value == option ? Colors.white : Colors.transparent,
-                    borderRadius: BorderRadius.circular(6),
+                    color: value == option ? AppColors.field : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusButton),
+                    boxShadow: value == option ? AppTheme.softShadow : null,
                   ),
                   child: Text(option,
                       style: AppFonts.body(
-                          size: 14, color: value == option ? Colors.black : AppColors.iconGrey)),
+                          size: 15,
+                          weight: value == option ? FontWeight.w700 : FontWeight.w500,
+                          color: value == option ? AppColors.primary : AppColors.hint)),
                 ),
               ),
             ),

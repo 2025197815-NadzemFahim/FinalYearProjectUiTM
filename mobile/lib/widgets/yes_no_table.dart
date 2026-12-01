@@ -24,11 +24,11 @@ class YesNoTable extends StatelessWidget {
   /// Question -> what its (?) button does. Questions not in here get no (?).
   final Map<String, VoidCallback> help;
 
-  static const double _answerColumnWidth = 56; // width of the NO and YES columns
+  static const double _answerColumnWidth = 56; // width of the NO and YES columns (>= 48: easy to tap)
 
   @override
   Widget build(BuildContext context) {
-    final header = AppFonts.serif(size: 15);
+    final header = AppFonts.body(size: 14, weight: FontWeight.w700, color: AppColors.hint);
     return Column(
       children: [
         // Header row: empty space on the left, then "NO" and "YES".
@@ -55,7 +55,7 @@ class YesNoTable extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      Flexible(child: Text(question, style: AppFonts.serif(size: 15))),
+                      Flexible(child: Text(question, style: AppFonts.body(size: 15, weight: FontWeight.w600))),
                       if (help[question] != null) HelpButton(onTap: help[question]!),
                     ],
                   ),

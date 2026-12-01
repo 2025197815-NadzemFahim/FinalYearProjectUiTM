@@ -1,5 +1,6 @@
-// The green button used on almost every mockup:
+// The main button used on almost every mockup:
 // LOG IN, Create Account, Reset Password, Check, Deep Check.
+// Style B: a pill with the teal-to-indigo gradient and a soft glow under it.
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -11,51 +12,67 @@ class PrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.loading = false,
     this.width = 166,    // most mockup buttons are about this wide
-    this.height = 48,
+    this.height = 52,
     this.uppercase = false,
-    this.fontSize = 15,
+    this.fontSize = 16,
   });
 
   final String label;
   final VoidCallback? onPressed; // the function that runs on tap (null = disabled)
   final bool loading;            // shows a spinner instead of the label
   final double width;
-  final double height;
+  final double height;           // never less than 48 on screen (easy to tap)
   final bool uppercase;          // "LOG IN" is all caps in the mockup
   final double fontSize;         // label text size
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onPressed != null && !loading;
+    final tapHeight = height < 48 ? 48.0 : height; // the smallest comfortable tap target
+
     // SizedBox fixes the button's size. Change width/height to resize it.
     return SizedBox(
       width: width,
-      height: height,
-      child: FilledButton(
-        // While loading, pass null so the button is disabled (no double taps).
-        onPressed: loading ? null : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.green,            // button colour
-          foregroundColor: Colors.white,                // text colour
-          disabledBackgroundColor: AppColors.green.withValues(alpha: 0.6),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)), // corner roundness
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+      height: tapHeight,
+      // The gradient and glow are painted behind a see-through button.
+      child: AnimatedOpacity(
+        opacity: enabled ? 1 : 0.6, // faded while loading or disabled
+        duration: AppTheme.motion(context, AppTheme.fast),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: AppTheme.primaryGradient,
+            borderRadius: BorderRadius.circular(AppTheme.radiusButton),
+            boxShadow: enabled ? AppTheme.glow : null,
+          ),
+          child: FilledButton(
+            // While loading, pass null so the button is disabled (no double taps).
+            onPressed: loading ? null : onPressed,
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.transparent,        // the gradient shows through
+              disabledBackgroundColor: Colors.transparent,
+              foregroundColor: AppColors.onPrimary,       // text colour
+              shape: const StadiumBorder(),               // pill shape
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            child: loading
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.onPrimary),
+                  )
+                // FittedBox shrinks the label if the button is too narrow for it,
+                // so it never wraps onto a second line.
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      uppercase ? label.toUpperCase() : label,
+                      maxLines: 1,
+                      style: AppFonts.body(
+                          size: fontSize, weight: FontWeight.w700, color: AppColors.onPrimary),
+                    ),
+                  ),
+          ),
         ),
-        child: loading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-              )
-            // FittedBox shrinks the label if the button is too narrow for it,
-            // so it never wraps onto a second line.
-            : FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  uppercase ? label.toUpperCase() : label,
-                  maxLines: 1,
-                  style: AppFonts.body(size: fontSize, weight: FontWeight.w600, color: Colors.white),
-                ),
-              ),
       ),
     );
   }

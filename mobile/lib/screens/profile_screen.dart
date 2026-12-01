@@ -83,7 +83,7 @@ class ProfileScreen extends StatelessWidget {
             Center(child: _ProfilePhoto(name: name)),
             const SizedBox(height: 14),
             Text(name, textAlign: TextAlign.center, style: AppFonts.body(size: 22, weight: FontWeight.w500)),
-            Text(user.email ?? '', textAlign: TextAlign.center, style: AppFonts.body(size: 13)),
+            Text(user.email ?? '', textAlign: TextAlign.center, style: AppFonts.body(size: 14)),
             const SizedBox(height: 24),
             Center(
               child: _GreyPillButton(
@@ -188,11 +188,12 @@ class _ProfilePhoto extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: AppColors.mintCard,
-        border: Border.all(color: AppColors.darkGreen, width: 6), // ring colour/thickness
+        border: Border.all(color: AppColors.primary, width: 6), // ring colour/thickness
+        boxShadow: AppTheme.glow,
       ),
       child: Text(
         initials(name),
-        style: AppFonts.serif(size: 56, color: AppColors.darkGreen),
+        style: AppFonts.title(size: 56, color: AppColors.primaryDark),
       ),
     );
   }
@@ -207,15 +208,15 @@ class _GreyPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.tileIconBg,
-      borderRadius: BorderRadius.circular(20),
-      elevation: 1,
+      color: AppColors.card,
+      shape: const StadiumBorder(side: BorderSide(color: AppColors.primary, width: 1.5)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-          child: Text(label, style: AppFonts.body(size: 13)),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), // 48 high
+          child: Text(label,
+              style: AppFonts.body(size: 15, weight: FontWeight.w600, color: AppColors.primary)),
         ),
       ),
     );

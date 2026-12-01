@@ -1,6 +1,6 @@
-// The square-cornered drop-downs from the mockups: "Smoking Status",
-// "General Health Self Rating", "Chest Pain Type". Serif label above,
-// thin grey border, small arrow on the right.
+// The drop-downs from the mockups: "Smoking Status", "General Health Self
+// Rating", "Chest Pain Type". Bold label above, a white rounded box with a thin
+// border, small arrow on the right.
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -32,25 +32,29 @@ class LabeledDropdown extends StatelessWidget {
           height: 26,
           child: Row(
             children: [
-              Flexible(child: Text(label, style: AppFonts.serif(size: 15))),
+              Flexible(child: Text(label, style: AppFonts.heading(size: 15))),
               if (onHelp != null) HelpButton(onTap: onHelp!),
             ],
           ),
         ),
         const SizedBox(height: 4),
         Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: 52, // at least 48: easy to tap
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.divider, width: 1.2), // thin grey border
-            borderRadius: BorderRadius.circular(2),                   // almost square corners
+            color: AppColors.field,
+            border: Border.all(color: AppColors.divider, width: 1.2),             // thin border
+            borderRadius: BorderRadius.circular(AppTheme.radiusField),          // rounded corners
+            boxShadow: AppTheme.softShadow,
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: value,
               isExpanded: true,
-              icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.hint),
-              style: AppFonts.body(size: 14, color: AppColors.hint),
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
+              style: AppFonts.body(size: 15),
+              borderRadius: BorderRadius.circular(AppTheme.radiusField), // the opened list
+              dropdownColor: AppColors.field,
               items: options.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
               onChanged: (v) {
                 // null = nothing picked (the menu was closed): ignore it

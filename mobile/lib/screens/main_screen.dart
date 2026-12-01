@@ -54,7 +54,7 @@ class MainScreen extends StatelessWidget {
                   key: const Key('predictCard'),
                   background: AppColors.lavenderCard,
                   icon: Icons.edit_calendar,
-                  iconColor: const Color(0xFF5B6CF0),
+                  iconColor: AppColors.accent,
                   title: 'Predict a Disease with AI Model',
                   subtitle: 'Predicting a disease of Heart Disease, Diabetes or Stroke',
                   // Completes any missing details first (asked once), then opens
@@ -76,7 +76,7 @@ class MainScreen extends StatelessWidget {
                   key: const Key('historyCard'),
                   background: AppColors.mintCard,
                   icon: Icons.document_scanner_outlined,
-                  iconColor: AppColors.green,
+                  iconColor: AppColors.primary,
                   title: 'View Prediction History',
                   subtitle: 'Viewing previous disease prediction.',
                   onTap: () => AppTabs.goTo(context, AppTabs.history), // switch tab
@@ -118,7 +118,7 @@ class _DetailsBanner extends StatelessWidget {
         if (profile.loadError.value != null) {
           return _BannerRow(
             key: const Key('loadErrorBanner'),
-            color: const Color(0xFFFDECEA), // light red
+            color: AppColors.errorCard, // light red
             icon: const Icon(Icons.cloud_off, color: AppColors.riskHigh),
             text: 'Your saved details could not be loaded. Tap to try again.',
             onTap: profile.reload,
@@ -135,7 +135,7 @@ class _DetailsBanner extends StatelessWidget {
           return _BannerRow(
             key: const Key('detailsBanner'),
             color: AppColors.mintCard,
-            icon: const Icon(Icons.assignment_ind_outlined, color: AppColors.green),
+            icon: const Icon(Icons.assignment_ind_outlined, color: AppColors.primary),
             text: 'Complete your details (2 min) so each check asks less.',
             onTap: () => ensureDetailsComplete(context, services),
           );
@@ -144,7 +144,7 @@ class _DetailsBanner extends StatelessWidget {
           return _BannerRow(
             key: const Key('detailsBanner'),
             color: AppColors.mintCard,
-            icon: const Icon(Icons.assignment_ind_outlined, color: AppColors.green),
+            icon: const Icon(Icons.assignment_ind_outlined, color: AppColors.primary),
             text: 'Time to retake your lifestyle check.',
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => LifestyleCheckScreen(services: services))),
@@ -177,9 +177,9 @@ class _BannerRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(28, 20, 28, 0),
       child: Material(
         color: color,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -188,7 +188,7 @@ class _BannerRow extends StatelessWidget {
                 icon,
                 const SizedBox(width: 12),
                 Expanded(child: Text(text, style: AppFonts.body(size: 14))),
-                if (onTap != null) const Icon(Icons.chevron_right),
+                if (onTap != null) const Icon(Icons.chevron_right_rounded, color: AppColors.hint),
               ],
             ),
           ),
@@ -198,7 +198,7 @@ class _BannerRow extends StatelessWidget {
   }
 }
 
-/// The green top section with the very rounded bottom corners.
+/// The gradient top section with the very rounded bottom corners.
 class _Header extends StatelessWidget {
   const _Header({required this.text});
   final String text;
@@ -208,16 +208,17 @@ class _Header extends StatelessWidget {
     return Container(
       width: double.infinity,
       // MediaQuery.paddingOf(context).top = height of the phone's status bar,
-      // so the green colour fills behind it like in the mockup.
+      // so the colour fills behind it like in the mockup.
       padding: EdgeInsets.fromLTRB(24, MediaQuery.paddingOf(context).top + 64, 24, 64),
       decoration: const BoxDecoration(
-        color: AppColors.green,
+        gradient: AppTheme.primaryGradient, // teal -> indigo
+        boxShadow: AppTheme.glow,
         // Only the BOTTOM corners are rounded.
         borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(220, 70)),
       ),
       child: Text(text,
           textAlign: TextAlign.center,
-          style: AppFonts.body(size: 30, color: Colors.white, weight: FontWeight.w500)),
+          style: AppFonts.title(size: 30, color: AppColors.onPrimary, weight: FontWeight.w700)),
     );
   }
 }
@@ -246,30 +247,31 @@ class _ActionCard extends StatelessWidget {
     // Material + InkWell = a coloured, rounded area with a tap ripple.
     return Material(
       color: background,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+      elevation: 0,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Small rounded square behind the icon.
               Container(
-                width: 42,
-                height: 42,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: iconColor.withValues(alpha: 0.35)),
+                  color: AppColors.field,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+                  boxShadow: AppTheme.softShadow,
                 ),
                 child: Icon(icon, color: iconColor, size: 24),
               ),
               const SizedBox(height: 12),
-              Text(title, style: AppFonts.body(size: 15, weight: FontWeight.w600)),
+              Text(title, style: AppFonts.heading(size: 16)),
               const SizedBox(height: 4),
-              Text(subtitle, style: AppFonts.body(size: 12, color: Colors.black54)),
+              Text(subtitle, style: AppFonts.body(size: 14, color: AppColors.hint)),
             ],
           ),
         ),
@@ -286,7 +288,7 @@ const _banners = [
     small: 'February is',
     big: 'NATIONAL HEART MONTH',
     caption: 'Take care of your heart: eat healthy, stay active, get regular checkups!',
-    colors: [Color(0xFFFF8A65), Color(0xFFE53935)],
+    colors: AppColors.bannerHeart,
     icon: Icons.favorite,
     guide: Guides.healthyHabits,
   ),
@@ -294,7 +296,7 @@ const _banners = [
     small: 'November 14',
     big: 'WORLD DIABETES DAY',
     caption: 'Know your blood sugar. Early checks prevent complications.',
-    colors: [Color(0xFF64B5F6), Color(0xFF1E5BD8)],
+    colors: AppColors.bannerBlue,
     icon: Icons.bloodtype,
     guide: Guides.bloodSugar,
   ),
@@ -302,7 +304,7 @@ const _banners = [
     small: 'October 29',
     big: 'WORLD STROKE DAY',
     caption: 'Act F.A.S.T. - Face, Arms, Speech, Time to call for help.',
-    colors: [Color(0xFFBA68C8), Color(0xFF6A1B9A)],
+    colors: AppColors.bannerPurple,
     icon: Icons.psychology,
     guide: Guides.strokeFast,
   ),
@@ -351,7 +353,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 170,
+      height: 196, // room for a 3-line caption at the larger text size
       child: PageView.builder(
         controller: _controller,
         itemCount: _banners.length,
@@ -385,43 +387,47 @@ class _Banner extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          boxShadow: AppTheme.softShadow,
           // A gradient blends between colours. To use a picture instead:
           //   image: DecorationImage(image: AssetImage('assets/heart.png'), fit: BoxFit.cover),
           gradient: LinearGradient(colors: data.colors),
         ),
         child: Row(
           children: [
-            Icon(data.icon, color: Colors.white.withValues(alpha: 0.9), size: 64),
+            Icon(data.icon, color: AppColors.onPrimary.withValues(alpha: 0.9), size: 56),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(data.small, style: AppFonts.body(size: 13, color: Colors.white)),
+                  Text(data.small, style: AppFonts.body(size: 14, color: AppColors.onPrimary)),
                   Text(data.big,
                       textAlign: TextAlign.right,
-                      style: AppFonts.body(size: 22, weight: FontWeight.w800, color: Colors.white)),
+                      style: AppFonts.title(size: 20, color: AppColors.onPrimary)),
                   const SizedBox(height: 6),
                   Text(data.caption,
                       textAlign: TextAlign.right,
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: AppFonts.body(size: 11, color: Colors.white)),
+                      style: AppFonts.body(size: 14, color: AppColors.onPrimary)),
                   const Spacer(),
-                  // The page dots: the current one is pink, the rest grey.
+                  // The page dots: the current one is a wider white pill, the rest faded.
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       for (var d = 0; d < _banners.length; d++)
-                        Container(
-                          width: 8,
+                        AnimatedContainer(
+                          duration: AppTheme.motion(context, AppTheme.medium),
+                          width: d == currentPage ? 20 : 8,
                           height: 8,
                           margin: const EdgeInsets.only(left: 5),
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: d == currentPage ? const Color(0xFFE91E8C) : Colors.white70,
+                            borderRadius: BorderRadius.circular(4),
+                            color: d == currentPage
+                                ? AppColors.onPrimary
+                                : AppColors.onPrimary.withValues(alpha: 0.5),
                           ),
                         ),
                     ],
@@ -445,8 +451,8 @@ class _InfoCardRow extends StatelessWidget {
 
   /// (title, colour, the Health guide it opens)
   static const _cards = [
-    ('Prevent the spread\nof COVID-19 Virus', Color(0xFF2F5BE0), Guides.infections),
-    ('Know your numbers:\ncheck your blood pressure', Color(0xFFEF4B3F), Guides.bloodPressure),
+    ('Prevent the spread\nof COVID-19 Virus', AppColors.infoBlue, Guides.infections),
+    ('Know your numbers:\ncheck your blood pressure', AppColors.infoRed, Guides.bloodPressure),
   ];
 
   @override
@@ -468,7 +474,8 @@ class _InfoCardRow extends StatelessWidget {
               // clipBehavior cuts off the part of the circle that sticks out
               // past the rounded corners.
               clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(
+                  color: color, borderRadius: BorderRadius.circular(AppTheme.radiusCard)),
               // Stack lets the decorative circle sit behind the text.
               child: Stack(
                 children: [
@@ -480,7 +487,7 @@ class _InfoCardRow extends StatelessWidget {
                       height: 170,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.15),
+                        color: AppColors.onPrimary.withValues(alpha: 0.15),
                       ),
                     ),
                   ),
@@ -495,9 +502,10 @@ class _InfoCardRow extends StatelessWidget {
                           child: Text(title,
                               overflow: TextOverflow.ellipsis,
                               maxLines: 2,
-                              style: AppFonts.body(size: 15, weight: FontWeight.w600, color: Colors.white)),
+                              style: AppFonts.heading(size: 16, color: AppColors.onPrimary)),
                         ),
-                        Text('Find out now →', style: AppFonts.body(size: 13, color: Colors.white)),
+                        Text('Find out now →',
+                            style: AppFonts.body(size: 14, weight: FontWeight.w600, color: AppColors.onPrimary)),
                       ],
                     ),
                   ),

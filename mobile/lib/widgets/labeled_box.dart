@@ -54,12 +54,12 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     // Container = a box you can size, colour, round and shadow.
     return Container(
-      height: 52,                                   // box height
+      height: 56,                                   // box height (easy to tap)
       alignment: Alignment.center,                  // centre the content inside
       padding: const EdgeInsets.symmetric(horizontal: 12), // space inside the box
       decoration: BoxDecoration(
-        color: Colors.white,                        // box colour
-        borderRadius: BorderRadius.circular(18),    // corner roundness
+        color: AppColors.field,                     // box colour
+        borderRadius: BorderRadius.circular(AppTheme.radiusField), // corner roundness
         boxShadow: AppTheme.softShadow,             // the soft shadow
       ),
       child: child,
@@ -132,7 +132,7 @@ class LabeledNumberBox extends StatelessWidget {
             readOnly: readOnly,
             onChanged: onChanged,
             textAlign: TextAlign.center,
-            style: AppFonts.body(size: 15),
+            style: AppFonts.body(size: 16, weight: FontWeight.w600),
             keyboardType: TextInputType.numberWithOptions(decimal: decimal, signed: allowsNegative),
             // Only the characters in allowedText can be typed
             inputFormatters: [FilteringTextInputFormatter.allow(allowedText)],
@@ -143,7 +143,7 @@ class LabeledNumberBox extends StatelessWidget {
               isDense: true,
               suffixText: suffix,
               suffixStyle: AppFonts.body(size: 15),
-              errorStyle: const TextStyle(height: 0.8, fontSize: 11),
+              errorStyle: const TextStyle(height: 0.8, fontSize: 12, color: AppColors.error),
             ),
           ),
         ),

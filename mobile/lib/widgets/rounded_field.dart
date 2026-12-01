@@ -41,7 +41,7 @@ class RoundedField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(28));
+    const radius = BorderRadius.all(Radius.circular(AppTheme.radiusButton)); // pill shape
     // The shadow sits on a DecoratedBox behind the field; the field itself
     // draws the white pill. Validation errors appear under the pill.
     return Stack(
@@ -50,7 +50,7 @@ class RoundedField extends StatelessWidget {
           height: 56,
           decoration: const BoxDecoration(
             borderRadius: radius,
-            color: Colors.white,
+            color: AppColors.field,
             boxShadow: AppTheme.softShadow,
           ),
         ),
@@ -75,15 +75,15 @@ class RoundedField extends StatelessWidget {
             prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             suffixIcon: suffix,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppColors.field,
             contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
             border: const OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
             errorBorder: const OutlineInputBorder(
-                borderRadius: radius, borderSide: BorderSide(color: Colors.redAccent)),
+                borderRadius: radius, borderSide: BorderSide(color: AppColors.error)),
             focusedErrorBorder: const OutlineInputBorder(
-                borderRadius: radius, borderSide: BorderSide(color: Colors.redAccent, width: 1.5)),
+                borderRadius: radius, borderSide: BorderSide(color: AppColors.error, width: 1.5)),
             focusedBorder: const OutlineInputBorder(
-                borderRadius: radius, borderSide: BorderSide(color: AppColors.green, width: 1.5)),
+                borderRadius: radius, borderSide: BorderSide(color: AppColors.primary, width: 2)),
           ),
         ),
       ],

@@ -103,7 +103,7 @@ class _LifestyleCheckScreenState extends State<LifestyleCheckScreen> {
               ),
             const SizedBox(height: 8),
             Text('These answers pre-fill your checks. Retake anytime from Profile.',
-                style: AppFonts.body(size: 12, color: AppColors.hint)),
+                style: AppFonts.body(size: 14, color: AppColors.hint)),
           ],
         ),
         actions: [
@@ -180,7 +180,7 @@ class _LifestyleCheckScreenState extends State<LifestyleCheckScreen> {
           Text('In a typical week, how many drinks?',
               style: AppFonts.body(size: 15, weight: FontWeight.w600)),
           Text('1 drink = 1 can of beer (330 ml), 1 glass of wine (150 ml) or 1 shot (45 ml).',
-              style: AppFonts.body(size: 12, color: AppColors.hint)),
+              style: AppFonts.body(size: 14, color: AppColors.hint)),
           const SizedBox(height: 8),
           FractionallySizedBox(
             alignment: Alignment.centerLeft,

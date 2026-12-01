@@ -36,7 +36,7 @@ class ChoiceQuestionField<T> extends FormField<T> {
               onChanged(v);
             }
 
-            final selectedColor = AppColors.green.withValues(alpha: 0.15);
+            final selectedColor = AppColors.primary.withValues(alpha: 0.15);
             return Padding(
               padding: const EdgeInsets.only(bottom: 18),
               child: Column(
@@ -45,7 +45,7 @@ class ChoiceQuestionField<T> extends FormField<T> {
                   Text(question, style: AppFonts.body(size: 15, weight: FontWeight.w600)),
                   if (hint != null) ...[
                     const SizedBox(height: 2),
-                    Text(hint, style: AppFonts.body(size: 12, color: AppColors.hint)),
+                    Text(hint, style: AppFonts.body(size: 14, color: AppColors.hint)),
                   ],
                   const SizedBox(height: 8),
                   if (long)
@@ -54,23 +54,23 @@ class ChoiceQuestionField<T> extends FormField<T> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Material(
-                          color: state.value == value ? selectedColor : Colors.white,
+                          color: state.value == value ? selectedColor : AppColors.field,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
                             side: BorderSide(
-                                color: state.value == value ? AppColors.green : AppColors.divider),
+                                color: state.value == value ? AppColors.primary : AppColors.divider),
                           ),
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
                             onTap: () => pick(value),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
                               child: Row(children: [
                                 Icon(state.value == value
                                         ? Icons.radio_button_checked
                                         : Icons.radio_button_unchecked,
                                     size: 20,
-                                    color: state.value == value ? AppColors.green : AppColors.hint),
+                                    color: state.value == value ? AppColors.primary : AppColors.hint),
                                 const SizedBox(width: 10),
                                 Expanded(child: Text(label, style: AppFonts.body(size: 14))),
                               ]),
@@ -87,8 +87,11 @@ class ChoiceQuestionField<T> extends FormField<T> {
                           selected: state.value == value,
                           selectedColor: selectedColor,
                           side: BorderSide(
-                              color: state.value == value ? AppColors.green : AppColors.divider),
-                          labelStyle: AppFonts.body(size: 14),
+                              color: state.value == value ? AppColors.primary : AppColors.divider),
+                          labelStyle: AppFonts.body(size: 15),
+                          backgroundColor: AppColors.field,
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                           showCheckmark: false,
                           onSelected: (_) => pick(value),
                         ),
@@ -97,7 +100,7 @@ class ChoiceQuestionField<T> extends FormField<T> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(state.errorText!,
-                          style: AppFonts.body(size: 12, color: Colors.redAccent)),
+                          style: AppFonts.body(size: 14, color: AppColors.error)),
                     ),
                 ],
               ),

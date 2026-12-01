@@ -68,8 +68,8 @@ class SavedDetailsCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Row(children: [
-                    Expanded(child: Text(name, style: AppFonts.body(size: 13, color: AppColors.hint))),
-                    Text(value, style: AppFonts.body(size: 13)),
+                    Expanded(child: Text(name, style: AppFonts.body(size: 14, color: AppColors.hint))),
+                    Text(value, style: AppFonts.body(size: 14)),
                   ]),
                 ),
               const SizedBox(height: 10),

@@ -200,7 +200,7 @@ class _DeepCheckInputScreenState extends State<DeepCheckInputScreen> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown, // shrink "Diabetes Mellitus" if too long
                         alignment: Alignment.centerLeft,
-                        child: Text(widget.disease.label, style: AppFonts.serif(size: 34)),
+                        child: Text(widget.disease.label, style: AppFonts.heading(size: 34)),
                       ),
                     ),
                   ],
@@ -231,7 +231,7 @@ class _DeepCheckInputScreenState extends State<DeepCheckInputScreen> {
         const SizedBox(height: 8),
         Text('A treadmill test at a hospital or heart clinic. Its report gives your maximum heart '
             'rate, ST depression and whether you had chest pain during the test.',
-            style: AppFonts.body(size: 13, color: AppColors.hint)),
+            style: AppFonts.body(size: 14, color: AppColors.hint)),
 
         // Link to the guide that explains the test and its report.
         Align(
@@ -267,7 +267,7 @@ class _DeepCheckInputScreenState extends State<DeepCheckInputScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(RiskResult.noStressTestNote, // also shown on the result
-                style: AppFonts.body(size: 12, color: AppColors.hint)),
+                style: AppFonts.body(size: 14, color: AppColors.hint)),
           ),
         SavedDetailsCard(services: widget.services),
         const SizedBox(height: 8),
@@ -288,7 +288,7 @@ class _DeepCheckInputScreenState extends State<DeepCheckInputScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text('BMI is calculated from this weight and your saved height.',
-                style: AppFonts.body(size: 12, color: AppColors.hint)),
+                style: AppFonts.body(size: 14, color: AppColors.hint)),
           ),
         const SizedBox(height: 14),
         if (_yesNo.isNotEmpty)
@@ -315,9 +315,7 @@ class _DeepCheckInputScreenState extends State<DeepCheckInputScreen> {
           child: PrimaryButton(
             key: const Key('deepCheckSubmit'),
             label: 'Deep Check',
-            width: 126,
-            fontSize: 14,
-            height: 34,
+            width: 180,
             loading: _loading,
             onPressed: _submit,
           ),

@@ -1,9 +1,11 @@
 // =============================================================================
 // 8. DEEP-CHECK RESULT INTERFACE (Figure 3.22)
 //
-//          ( check mark in a circle )
-//                    80%                 <- coloured by risk level
-//   | Heart Disease                    v |
+//               .-------.
+//              (   80%   )               <- ring gauge in the risk colour (UI refresh:
+//               '-------'                   replaces Figure 3.22's circle with a tick)
+//              [ High risk ]             <- the risk word, for colour-blind users
+//   | Heart Disease                    ^ |
 //   |  Based on your deep check ...      |   <- explanation + disclaimer
 //
 // Opened in two ways:
@@ -23,6 +25,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/expandable_card.dart';
 import '../widgets/phone_width.dart';
+import '../widgets/risk_visuals.dart';
 
 class DeepCheckResultScreen extends StatelessWidget {
   const DeepCheckResultScreen({
@@ -49,38 +52,32 @@ class DeepCheckResultScreen extends StatelessWidget {
       body: SafeArea(
         child: PhoneWidth(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 60, 24, 24),
+            padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
             children: [
-              // ---- the big circle with the tick
+              // ---- the big ring with the percentage inside. Colour comes from
+              // the risk level: red high, orange moderate, green low.
               Center(
-                child: Container(
-                  width: 175,
-                  height: 175,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFF2D3748), width: 1.5), // circle line
-                  ),
-                  child: const Icon(Icons.check, size: 90, color: Color(0xFF2D3748)),
+                child: RiskRing(
+                  result: result,
+                  size: 190,
+                  stroke: 14,
+                  percentKey: const Key('deepPercent'),
+                  textStyle: AppFonts.title(size: 52, color: result.level.color),
                 ),
               ),
-              const SizedBox(height: 12),
-              // ---- the percentage
-              Text(
-                '${result.percentText}%',
-                key: const Key('deepPercent'),
-                textAlign: TextAlign.center,
-                // Colour comes from the risk level: red high, orange moderate, green low.
-                style: AppFonts.body(size: 64, color: result.level.color),
-              ),
+              const SizedBox(height: 14),
+              // ---- the risk word next to the colour
+              Center(child: RiskChip(level: result.level)),
+              const SizedBox(height: 8),
               // ---- heart without a stress test: the same note as on the form
               if (result.withoutStressTest)
                 Text(
                   RiskResult.noStressTestNote,
                   key: const Key('noStressTestNote'),
                   textAlign: TextAlign.center,
-                  style: AppFonts.body(size: 12, color: AppColors.hint),
+                  style: AppFonts.body(size: 14, color: AppColors.hint),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               ExpandableCard(
                 title: result.disease.label,
                 initiallyExpanded: true,

@@ -52,7 +52,7 @@ class HistoryScreen extends StatelessWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
                 children: [
-                  Text('History', style: AppFonts.serif(size: 40)),
+                  Text('History', style: AppFonts.title(size: 36)),
                   const SizedBox(height: 8),
 
                   // At most one of these three messages:
@@ -72,7 +72,7 @@ class HistoryScreen extends StatelessWidget {
                       Padding(
                         padding: EdgeInsets.fromLTRB(8, i == 0 ? 8 : 18, 0, 6),
                         child: Text(DateText.day(entries[i].date),
-                            style: AppFonts.body(size: 15, color: AppColors.hint)),
+                            style: AppFonts.body(size: 15, weight: FontWeight.w600, color: AppColors.hint)),
                       ),
                     _HistoryCard(services: services, entry: entries[i]),
                   ],
@@ -98,16 +98,12 @@ class _HistoryCard extends StatelessWidget {
     final r = entry.result;
     return Container(
       margin: const EdgeInsets.only(bottom: 14), // space between cards
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: AppTheme.softShadow,
-      ),
+      decoration: AppTheme.cardDecoration(), // frosted white card
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           key: Key('history-${entry.title}'),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => DeepCheckResultScreen(
               services: services,
@@ -117,23 +113,23 @@ class _HistoryCard extends StatelessWidget {
             ),
           )),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 8, 10),
+            padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
             child: Row(
               children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(entry.title, style: AppFonts.serif(size: 15)),
+                      Text(entry.title, style: AppFonts.heading(size: 17)),
                       const Divider(height: 10, color: AppColors.divider),
                       Text('${r.disease.label}${r.withoutStressTest ? ' (no stress test)' : ''}'
                           ' · ${r.percentText}%',
-                          style: AppFonts.body(size: 13, color: AppColors.hint)),
+                          style: AppFonts.body(size: 14, color: AppColors.hint)),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_circle_right_outlined, size: 34, color: Color(0xFF2D3748)),
+                const Icon(Icons.arrow_circle_right_rounded, size: 36, color: AppColors.primary),
               ],
             ),
           ),
@@ -159,7 +155,7 @@ class _NoResultsYet extends StatelessWidget {
               textAlign: TextAlign.center, style: AppFonts.body(size: 15, color: AppColors.hint)),
           const SizedBox(height: 4),
           Text('Your deep-check results will appear here.',
-              textAlign: TextAlign.center, style: AppFonts.body(size: 13, color: AppColors.hint)),
+              textAlign: TextAlign.center, style: AppFonts.body(size: 14, color: AppColors.hint)),
         ],
       ),
     );

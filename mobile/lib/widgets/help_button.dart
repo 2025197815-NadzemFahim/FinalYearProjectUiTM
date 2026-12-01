@@ -1,4 +1,4 @@
-// The small grey (?) next to a field label, e.g.  "Resting BP (?)".
+// The small teal (?) next to a field label, e.g.  "Resting BP (?)".
 // Tapping it opens the guide that explains how to get that reading.
 import 'package:flutter/material.dart';
 
@@ -18,10 +18,10 @@ class HelpButton extends StatelessWidget {
       // so it is easy to hit with a finger.
       child: InkResponse(
         onTap: onTap,
-        radius: 18,
+        radius: 22,
         child: const Padding(
-          padding: EdgeInsets.all(4),
-          child: Icon(Icons.help_outline, size: 17, color: AppColors.hint),
+          padding: EdgeInsets.all(6),
+          child: Icon(Icons.help_outline, size: 18, color: AppColors.primary),
         ),
       ),
     );
