@@ -26,14 +26,10 @@ class MenuCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppTheme.softShadow,
-      ),
+      decoration: AppTheme.cardDecoration(), // frosted white card
       // ClipRRect cuts the tap ripple to the rounded corners.
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         child: Material(
           color: Colors.transparent,
           child: Column(
@@ -68,13 +64,13 @@ class _MenuRow extends StatelessWidget {
             CircleAvatar(
               radius: 20,
               backgroundColor: AppColors.tileIconBg,
-              child: Icon(item.icon, color: Colors.black87, size: 20),
+              child: Icon(item.icon, color: AppColors.primary, size: 20),
             ),
             const SizedBox(width: 16),
             // Expanded makes the label take all the space left over,
             // which pushes the chevron to the far right.
-            Expanded(child: Text(item.label, style: AppFonts.body(size: 17))),
-            const Icon(Icons.chevron_right),
+            Expanded(child: Text(item.label, style: AppFonts.body(size: 17, weight: FontWeight.w500))),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.hint),
           ],
         ),
       ),

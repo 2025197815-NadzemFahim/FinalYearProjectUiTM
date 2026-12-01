@@ -2,13 +2,15 @@
 // 6. QUICK PREDICTION RESULT INTERFACE (Figure 3.20)
 //
 //   <-
-//   | Heart Disease  50%                 v |   <- opened (highest risk)
+//   | (50%) Heart Disease                ^ |   <- opened (highest risk)
+//   |       [ High risk ]                  |      ring + risk word (UI refresh)
 //   |   Your responses indicate ...        |
 //   |          [ Deep Check ]              |
-//   | Diabetes Mellitus  40%             > |   <- closed, tap to open
-//   | Stroke  20%                        > |
+//   | (40%) Diabetes Mellitus            v |   <- closed, tap to open
+//   | (20%) Stroke                       v |
 //
 // One ExpandableCard per disease, highest risk first (the service sorts them).
+// The % sits in a ring in the risk colour, with the risk word next to it.
 // "Deep Check" opens the Deep-Check Input form for THAT disease (Figure 3.25).
 // =============================================================================
 import 'package:flutter/material.dart';
@@ -24,6 +26,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/expandable_card.dart';
 import '../widgets/phone_width.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/risk_visuals.dart';
 import 'deep_check_input_screen.dart';
 
 class QuickPredictionResultScreen extends StatelessWidget {
@@ -42,13 +45,14 @@ class QuickPredictionResultScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               const Align(alignment: Alignment.centerLeft, child: AppBackButton()),
-              const SizedBox(height: 40),
+              const SizedBox(height: 24),
               // One card per result. Only the first (highest risk) starts open.
               for (var i = 0; i < results.length; i++)
                 ExpandableCard(
                   key: Key('quickResult-${results[i].disease.name}'),
                   title: results[i].disease.label,
-                  trailingText: '${results[i].percentText}%',
+                  leading: RiskRing(result: results[i]),           // the % in a ring
+                  badge: RiskChip(level: results[i].level),        // "High risk"
                   initiallyExpanded: i == 0,
                   child: _CardBody(services: services, result: results[i]),
                 ),
@@ -85,13 +89,11 @@ class _CardBody extends StatelessWidget {
           textAlign: TextAlign.center,
           style: AppFonts.body(size: 15),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 20),
         PrimaryButton(
           key: Key('deepCheck-${result.disease.name}'),
           label: 'Deep Check',
-          width: 126,
-          fontSize: 14,
-          height: 32,
+          width: 180,
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => DeepCheckInputScreen(services: services, disease: result.disease),
           )),

@@ -155,7 +155,7 @@ class _QuickPredictionInputScreenState extends State<QuickPredictionInputScreen>
                 const Align(alignment: Alignment.centerLeft, child: AppBackButton()),
                 SavedDetailsCard(services: widget.services),
                 const SizedBox(height: 8),
-                Text('Today', style: AppFonts.serif(size: 18)),
+                Text('Today', style: AppFonts.heading(size: 18)),
                 const SizedBox(height: 12),
                 // ---- the per-check readings, two per row
                 TwoColumnGrid(
@@ -191,7 +191,7 @@ class _QuickPredictionInputScreenState extends State<QuickPredictionInputScreen>
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text('Days in the past 30 days when your mental / physical health was not good.',
-                      style: AppFonts.body(size: 12, color: AppColors.hint)),
+                      style: AppFonts.body(size: 14, color: AppColors.hint)),
                 ),
                 const SizedBox(height: 18),
                 LabeledDropdown(

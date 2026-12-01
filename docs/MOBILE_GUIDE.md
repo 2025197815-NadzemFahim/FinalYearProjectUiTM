@@ -162,4 +162,4 @@ address with the `CORS_ORIGINS` environment variable.
 ## 6. Design notes (mockup vs. built)
 
 Every difference from the mockups, and every placeholder, is listed in `docs/UI_GUIDE.md` §9.
-Fonts come from `google_fonts` (Poppins, Young Serif, Lato) and need internet the first time.
+The font comes from `google_fonts` (Plus Jakarta Sans, style B of the UI refresh: `docs/ui_refresh_changes.md`) and needs internet the first time.

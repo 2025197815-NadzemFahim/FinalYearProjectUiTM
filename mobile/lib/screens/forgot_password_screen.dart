@@ -78,7 +78,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     // FittedBox shrinks the heading on very narrow phones instead of wrapping.
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text('Forgot Password?', style: AppFonts.serif(size: 34)),
+                      child: Text('Forgot Password?', style: AppFonts.heading(size: 34)),
                     ),
                     const SizedBox(height: 8),
                     Text("No worries, we'll send you reset instruction",

@@ -49,7 +49,7 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       applicationName: 'Chronic Disease Early Prediction',
       applicationVersion: 'Version $appVersion',
-      applicationIcon: const Icon(Icons.health_and_safety, size: 40, color: AppColors.green),
+      applicationIcon: const Icon(Icons.health_and_safety, size: 40, color: AppColors.primary),
       children: [
         Text(
           'Estimates your risk of heart disease, diabetes and stroke from your '
@@ -57,7 +57,7 @@ class SettingsScreen extends StatelessWidget {
           style: AppFonts.body(size: 14),
         ),
         const SizedBox(height: 12),
-        Text(PredictionService.disclaimer, style: AppFonts.body(size: 13, color: AppColors.hint)),
+        Text(PredictionService.disclaimer, style: AppFonts.body(size: 14, color: AppColors.hint)),
       ],
     );
   }

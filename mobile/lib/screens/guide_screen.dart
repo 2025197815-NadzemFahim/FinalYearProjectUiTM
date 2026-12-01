@@ -36,11 +36,11 @@ class GuideScreen extends StatelessWidget {
               const Align(alignment: Alignment.centerLeft, child: AppBackButton()),
               CircleAvatar(
                 radius: 26,
-                backgroundColor: AppColors.mintCard,
-                child: Icon(topic.icon, color: AppColors.green, size: 28),
+                backgroundColor: AppColors.tileIconBg,
+                child: Icon(topic.icon, color: AppColors.primary, size: 28),
               ),
               const SizedBox(height: 12),
-              Text(topic.title, style: AppFonts.serif(size: 26)),
+              Text(topic.title, style: AppFonts.heading(size: 26)),
               const SizedBox(height: 8),
               if (topic.usedFor.isNotEmpty) _UsedForChip(text: topic.usedFor),
               const SizedBox(height: 20),
@@ -55,7 +55,7 @@ class GuideScreen extends StatelessWidget {
               const SizedBox(height: 8),
               Text('General health information, not medical advice. '
                   'Ask a doctor or pharmacist about your own readings.',
-                  style: AppFonts.body(size: 12, color: AppColors.hint)),
+                  style: AppFonts.body(size: 14, color: AppColors.hint)),
             ],
           ),
         ),
@@ -77,9 +77,9 @@ class _UsedForChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: AppColors.segmentTrack,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppTheme.radiusButton),
         ),
-        child: Text('Helps with: $text', style: AppFonts.body(size: 12)),
+        child: Text('Helps with: $text', style: AppFonts.body(size: 14)),
       ),
     );
   }
@@ -105,21 +105,23 @@ class _VideoBox extends StatelessWidget {
         key: const Key('videoPlaceholder'),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(colors: [Color(0xFF2F5D3A), AppColors.green]),
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          gradient: const LinearGradient(colors: AppColors.videoBox),
+          boxShadow: AppTheme.softShadow,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.play_circle_outline, color: Colors.white70, size: 56),
+            Icon(Icons.play_circle_outline_rounded,
+                color: AppColors.onPrimary.withValues(alpha: 0.85), size: 56),
             const SizedBox(height: 8),
             Text(video.title,
                 textAlign: TextAlign.center,
-                style: AppFonts.body(size: 14, weight: FontWeight.w600, color: Colors.white)),
+                style: AppFonts.body(size: 15, weight: FontWeight.w700, color: AppColors.onPrimary)),
             const SizedBox(height: 4),
             Text(hasLink ? video.url! : 'Video coming soon',
                 textAlign: TextAlign.center,
-                style: AppFonts.body(size: 12, color: Colors.white70)),
+                style: AppFonts.body(size: 14, color: AppColors.onPrimary)),
           ],
         ),
       ),
@@ -139,10 +141,10 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(section.heading, style: AppFonts.body(size: 16, weight: FontWeight.w600)),
+          Text(section.heading, style: AppFonts.heading(size: 17)),
           const SizedBox(height: 6),
           if (section.text != null)
-            Text(section.text!, style: AppFonts.body(size: 14, color: Colors.black87)),
+            Text(section.text!, style: AppFonts.body(size: 15)),
           for (final bullet in section.bullets)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -151,8 +153,8 @@ class _Section extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('•  ', style: AppFonts.body(size: 14)),
-                  Expanded(child: Text(bullet, style: AppFonts.body(size: 14, color: Colors.black87))),
+                  Text('•  ', style: AppFonts.body(size: 15, color: AppColors.primary)),
+                  Expanded(child: Text(bullet, style: AppFonts.body(size: 15))),
                 ],
               ),
             ),

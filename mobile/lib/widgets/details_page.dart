@@ -1,7 +1,7 @@
 // The shared layout of My details, Medical history and the Lifestyle check:
 //
 //   <-
-//   My details                 <- serif title
+//   My details                 <- bold title
 //   Asked once, used in...     <- grey subtitle
 //   [questions...]
 //        [ Save ]
@@ -74,9 +74,9 @@ class DetailsPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
               children: [
                 const Align(alignment: Alignment.centerLeft, child: AppBackButton()),
-                Text(title, style: AppFonts.serif(size: 30)),
+                Text(title, style: AppFonts.heading(size: 30)),
                 const SizedBox(height: 4),
-                Text(subtitle, style: AppFonts.body(size: 13, color: AppColors.hint)),
+                Text(subtitle, style: AppFonts.body(size: 14, color: AppColors.hint)),
                 const SizedBox(height: 24),
                 ...children,
                 const SizedBox(height: 12),

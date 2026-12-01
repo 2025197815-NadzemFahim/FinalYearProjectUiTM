@@ -2,6 +2,7 @@
 //
 // The SAME widget is used by HomeShell (the three tab pages) and by the
 // prediction screens opened from Home, so the bar looks identical everywhere.
+// Style B: a frosted bar; the chosen tab sits in a soft teal pill.
 import 'package:flutter/material.dart';
 
 import '../navigation/app_tabs.dart';
@@ -10,32 +11,52 @@ import '../theme/app_theme.dart';
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({super.key, required this.currentIndex});
 
-  /// Which tab is highlighted green (AppTabs.home / history / profile).
+  /// Which tab is highlighted (AppTabs.home / history / profile).
   final int currentIndex;
 
   @override
   Widget build(BuildContext context) {
+    // Label style: bold and teal for the chosen tab, grey for the others.
+    TextStyle labelStyle(Set<WidgetState> states) {
+      if (states.contains(WidgetState.selected)) {
+        return AppFonts.body(size: 14, weight: FontWeight.w700, color: AppColors.primary);
+      } else {
+        return AppFonts.body(size: 14, weight: FontWeight.w500, color: AppColors.hint);
+      }
+    }
+
     return DecoratedBox(
-      // The thin grey line along the top of the bar in the mockup.
+      // The thin line along the top of the bar in the mockup.
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.divider)),
       ),
-      child: BottomNavigationBar(
-        currentIndex: currentIndex,
+      child: NavigationBar(
+        selectedIndex: currentIndex,
         // What happens on tap: switch to that tab (closing any pushed screens).
-        onTap: (index) => AppTabs.goTo(context, index),
-        type: BottomNavigationBarType.fixed, // all labels always visible
-        backgroundColor: Colors.white,
+        onDestinationSelected: (index) => AppTabs.goTo(context, index),
+        backgroundColor: AppColors.card,
         elevation: 0,
-        selectedItemColor: AppColors.green,  // selected tab colour
-        unselectedItemColor: Colors.black,   // other tabs
-        selectedLabelStyle: AppFonts.body(size: 12, color: AppColors.green),
-        unselectedLabelStyle: AppFonts.body(size: 12),
-        items: const [
-          // To add a tab: add an item here AND a page in home_shell.dart.
-          BottomNavigationBarItem(icon: Icon(Icons.home_outlined, size: 30), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined, size: 30), label: 'History'),
-          BottomNavigationBarItem(icon: Icon(Icons.person_outline, size: 30), label: 'Profile'),
+        height: 72,
+        indicatorColor: AppColors.primary.withValues(alpha: 0.12), // the pill behind the icon
+        animationDuration: AppTheme.motion(context, AppTheme.medium),
+        labelTextStyle: WidgetStateProperty.resolveWith(labelStyle),
+        destinations: const [
+          // To add a tab: add one here AND a page in home_shell.dart.
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined, size: 28, color: AppColors.hint),
+            selectedIcon: Icon(Icons.home_rounded, size: 28, color: AppColors.primary),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long_outlined, size: 28, color: AppColors.hint),
+            selectedIcon: Icon(Icons.receipt_long_rounded, size: 28, color: AppColors.primary),
+            label: 'History',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded, size: 28, color: AppColors.hint),
+            selectedIcon: Icon(Icons.person_rounded, size: 28, color: AppColors.primary),
+            label: 'Profile',
+          ),
         ],
       ),
     );

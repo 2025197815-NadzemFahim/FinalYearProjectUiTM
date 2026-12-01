@@ -111,7 +111,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
       children: [
         // 1-2. Age and sex: shown only, asked at Create Account
         Text(fromAccount, key: const Key('fromAccount'),
-            style: AppFonts.body(size: 13, color: AppColors.hint)),
+            style: AppFonts.body(size: 14, color: AppColors.hint)),
         const SizedBox(height: 18),
         // 3. Height + 5. income: two number boxes side by side
         TwoColumnGrid(children: [
@@ -138,7 +138,7 @@ class _MyDetailsScreenState extends State<MyDetailsScreen> {
           padding: const EdgeInsets.only(top: 6, bottom: 18),
           child: Text('Income: the total for everyone in your home. It is only used as a general '
               'social factor and stays private.',
-              style: AppFonts.body(size: 12, color: AppColors.hint)),
+              style: AppFonts.body(size: 14, color: AppColors.hint)),
         ),
         // 4. Education (table E)
         ChoiceQuestionField<Education>(

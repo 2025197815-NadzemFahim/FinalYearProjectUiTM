@@ -1,4 +1,5 @@
-// The green wave shapes from the Login and Create Account mockups.
+// The wave shapes from the Login and Create Account mockups, filled with the
+// teal-to-indigo gradient.
 //
 // CustomPaint + CustomPainter is how Flutter draws free-form shapes:
 // you describe a Path (lines and curves) and it is filled with a colour.
@@ -42,9 +43,9 @@ class _TopWavePainter extends CustomPainter {
     path.cubicTo(w * 0.26, h * 0.98, w * 0.10, h * 0.92, 0, h * 0.62);        // back up to the left edge
     path.close();
 
-    // Fill it green
+    // Fill it with the gradient (a "shader" paints a gradient instead of one colour)
     final paint = Paint();
-    paint.color = AppColors.green;
+    paint.shader = AppTheme.primaryGradient.createShader(Offset.zero & size);
     canvas.drawPath(path, paint);
   }
 
@@ -79,9 +80,9 @@ class _BottomWavePainter extends CustomPainter {
     path.lineTo(0, h);
     path.close();
 
-    // Fill it green
+    // Fill it with the gradient
     final paint = Paint();
-    paint.color = AppColors.green;
+    paint.shader = AppTheme.primaryGradient.createShader(Offset.zero & size);
     canvas.drawPath(path, paint);
   }
 

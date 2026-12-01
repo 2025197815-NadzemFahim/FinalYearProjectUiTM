@@ -368,12 +368,11 @@ void main() {
 
     // Diabetes starts closed: no Deep Check button for it yet.
     expect(find.byKey(const Key('deepCheck-diabetes')), findsNothing);
-    await tester.tap(find.text('Diabetes Mellitus'));
-    await tester.pumpAndSettle();
+    // (scroll first: the taller cards of the UI refresh put it below the fold)
+    await scrollAndTap(tester, find.text('Diabetes Mellitus'));
     expect(find.byKey(const Key('deepCheck-diabetes')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('deepCheck-diabetes')));
-    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.byKey(const Key('deepCheck-diabetes')));
     // Only the per-check readings: no stress-test question, no smoking (from Lifestyle)
     expect(find.text('HbA1c Level'), findsOneWidget);
     expect(find.text('Weight'), findsOneWidget);
