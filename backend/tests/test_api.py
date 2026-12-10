@@ -4,12 +4,16 @@
 import os
 import typing
 
+import pandas as pd
+
 os.environ.setdefault("MODEL_SUFFIX", "_dev900")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.app import schemas  # noqa: E402
 from backend.app.main import MODELS, app  # noqa: E402
+from ml import config  # noqa: E402
+from ml.data import prepare_features  # noqa: E402
 
 QUICK = dict(age=52, sex="male", weight_kg=88, height_cm=170, high_blood_pressure=True,
              high_cholesterol=True, cholesterol_checked_last_5_years=True,
@@ -60,6 +64,40 @@ def check_categories_match_models():
     print("  OK  API enum values all match trained categories")
 
 
+def check_risk_factors(answer: dict, name: str):
+    """The risk factors: at most "total", each what-if lower than the risk, one note each."""
+    factors = answer["risk_factors"]
+    present = factors["present"]
+    assert 0 < len(present) <= factors["total"], (name, factors)
+    for factor in present:
+        after = factor["risk_if_healthy"]
+        assert after is None or after < answer["risk_percent"], (name, factor)
+    assert len(answer["explanation"]) == len(present), name
+
+
+def check_quick_extras(results: list):
+    """Every quick result has risk factors, notes and a same-age comparison."""
+    for item in results:
+        check_risk_factors(item, item["disease"])
+        peer = item["peer"]
+        assert peer["sex"] == QUICK["sex"] and peer["age_group"] == "50-54", peer
+        assert 0 <= peer["percent"] <= 100, peer
+    print("  OK  /predict/quick risk factors, notes and same-age comparison")
+
+
+def check_same_risk_alone(c):
+    """The heart risk from the API equals the model's risk for the readings alone."""
+    answer = c.post("/predict/deep/heart", json=HEART).json()
+    # The same row the endpoint builds (main.py predict_heart)
+    row = {"age": 58, "sex": "Male", "cp": "asymptomatic", "trestbps": 150, "chol": 260,
+           "fbs": True, "restecg": "lv hypertrophy", "thalch": 120, "exang": True, "oldpeak": 2.3}
+    spec = config.LAYER2["heart"]
+    X = prepare_features(pd.DataFrame([row]), spec["numeric"], spec["categorical"])
+    alone = round(float(MODELS["layer2_heart"].predict_proba(X)[0, 1]) * 100, 1)
+    assert answer["risk_percent"] == alone, (answer["risk_percent"], alone)
+    print(f"  OK  what-if rows don't change the person's own risk ({alone}%)")
+
+
 def main():
     """Call every endpoint once and check the answers."""
     with TestClient(app) as c:
@@ -80,6 +118,7 @@ def main():
         assert risks == sorted(risks, reverse=True)
         pairs = [(x["disease"], x["risk_percent"]) for x in res]
         print("  OK  /predict/quick ->", pairs)
+        check_quick_extras(res)
 
         # Each deep check: works, and the risk is a percentage
         for path, body in [("heart", HEART), ("heart-reduced", HEART_REDUCED),
@@ -88,7 +127,13 @@ def main():
             assert r.status_code == 200, r.text
             j = r.json()
             assert 0 <= j["risk_percent"] <= 100
-            print(f"  OK  /predict/deep/{path} -> {j['risk_percent']}% | {len(j['explanation'])} note(s)")
+            check_risk_factors(j, path)
+            print(f"  OK  /predict/deep/{path} -> {j['risk_percent']}% | {len(j['explanation'])} note(s)"
+                  f" | {len(j['risk_factors']['present'])} of {j['risk_factors']['total']} risk factors")
+
+        # The what-if rows are sent with the person's row, so check that row 0 still
+        # gives exactly the risk the person's readings alone give
+        check_same_risk_alone(c)
 
         # An impossible age is refused before it reaches the model
         bad = dict(QUICK, age=10)

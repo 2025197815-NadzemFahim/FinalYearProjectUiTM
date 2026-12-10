@@ -17,9 +17,11 @@ import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app import db
+from backend.app import db, explain, peers
 from backend.app.auth import optional_uid, required_uid
 from backend.app.conversion import quick_to_brfss
+from backend.app.risk_factors import (DEEP_RISK_FACTORS, QUICK_RISK_FACTORS, diabetes_factors,
+                                      heart_factors, quick_factors, stroke_factors)
 from backend.app.schemas import (DiabetesInput, HeartInput, HeartReducedInput,
                                  QuickPredictionInput, StrokeInput)
 from ml import config
@@ -132,9 +134,26 @@ def predict_quick(body: QuickPredictionInput):
     The result is not stored (report section 3.5.1). Diseases are returned
     sorted from highest to lowest risk (report section 1.6).
     """
-    # App answers -> the 19 BRFSS columns -> a one-row table for the model
+    # App answers -> the 19 BRFSS columns
     brfss_row = quick_to_brfss(body)
-    frame = pd.DataFrame([brfss_row])
+
+    # Each disease's risk factors (risk_factors.py)
+    factors = {}
+    for target in config.BRFSS_TARGETS:
+        disease = LAYER1_NAMES[target]
+        factors[disease] = quick_factors(body, disease)
+
+    # The factors that can change, once each (e.g. smoking counts for all three diseases
+    # but needs only one what-if row)
+    changeable = {}
+    for disease_factors in factors.values():
+        for factor in disease_factors:
+            if factor.change:
+                changeable[factor.id] = factor
+    # Row 0 = the person's answers; row i = the same answers with factor i made healthy
+    rows = explain.what_if_rows(brfss_row, list(changeable.values()))
+    row_of = {factor_id: i + 1 for i, factor_id in enumerate(changeable)}
+    frame = pd.DataFrame(rows)
     X = prepare_features(frame, config.BRFSS_FEATURES, [])
 
     # Model 1 is one multi-output model: a single call returns one
@@ -144,17 +163,29 @@ def predict_quick(body: QuickPredictionInput):
 
     results = []
     for target, target_proba in zip(config.BRFSS_TARGETS, outputs):
-        # One person was sent, so take row 0: the probability of each class
+        disease = LAYER1_NAMES[target]
+        # The probability of each class for row 0 (the person's own answers)
         proba = target_proba[0]
 
         # Diabetes_012 is 3-class (0 none, 1 prediabetes, 2 diabetes):
         # risk = probability of anything other than "none"
-        risk = float(1 - proba[0])
-        item = {"disease": LAYER1_NAMES[target], "risk_percent": round(risk * 100, 1)}
+        risks = [round(float(1 - p[0]) * 100, 1) for p in target_proba]  # every row, in %
+        risk = risks[0]
+        item = {"disease": disease, "risk_percent": risk}
         if target == "Diabetes_012":
             prediabetes = round(float(proba[1]) * 100, 1)
             diabetes = round(float(proba[2]) * 100, 1)
             item["breakdown"] = {"prediabetes": prediabetes, "diabetes": diabetes}
+
+        # What-if: this disease's risk with each of its changeable factors made healthy
+        disease_factors = factors[disease]
+        risks_if_healthy = [risks[row_of[f.id]] for f in disease_factors if f.change]
+        present, notes = explain.explain(disease_factors, risk, risks_if_healthy)
+        item["risk_factors"] = {"total": len(QUICK_RISK_FACTORS[disease]), "present": present}
+        item["explanation"] = notes
+
+        # How common the disease is among people of the same sex and age group
+        item["peer"] = peers.peer_rate(disease, body.sex, body.age)
         results.append(item)
 
     # Highest risk first
@@ -163,35 +194,45 @@ def predict_quick(body: QuickPredictionInput):
 
 
 # ------------------------------------------------------------ Layer 2
-def _deep(name: str, row: dict, notes: list, body, uid: str | None, role: str = "full"):
+def _deep(name: str, row: dict, factors: list, body, uid: str | None, role: str = "full"):
     """Shared by the deep checks: predict, explain, and save for signed-in users.
 
-    role "full" uses all the disease's readings (model layer2_<name>); another role
-    uses fewer readings (e.g. heart "reduced" -> model layer2_heart_reduced)."""
+    factors = the person's risk factors (risk_factors.py). role "full" uses all the
+    disease's readings (model layer2_<name>); another role uses fewer readings
+    (e.g. heart "reduced" -> model layer2_heart_reduced)."""
     # The readings and the model of this role
     if role == "full":
         spec = config.LAYER2[name]
         model_key = f"layer2_{name}"
+        factor_list = name
     else:
         spec = config.LAYER2_ROLES[name][role]
         model_key = f"layer2_{name}_{role}"
-    frame = pd.DataFrame([row])
+        factor_list = f"{name}_{role}"
+
+    # Row 0 = the person's readings; then one what-if row per factor that can change
+    rows = explain.what_if_rows(row, factors)
+    frame = pd.DataFrame(rows)
     X = prepare_features(frame, spec["numeric"], spec["categorical"])
 
-    # Probability of class 1 ("has the disease") for our one row, as a percentage
+    # Probability of class 1 ("has the disease") for every row, as a percentage
     model = _model(model_key)
     proba = model.predict_proba(X)
-    risk_fraction = float(proba[0, 1])
-    risk = round(risk_fraction * 100, 1)
+    risks = [round(float(p) * 100, 1) for p in proba[:, 1]]
+    risk = risks[0]
 
-    # No warning notes: say so, instead of sending an empty list
+    # Notes with the what-if results, the biggest effect first (explain.py)
+    present, notes = explain.explain(factors, risk, risks[1:])
+
+    # No risk factors: say so, instead of sending an empty list
     if not notes:
         explanation = ["No individual input is outside its usual range."]
     else:
         explanation = notes
 
     out = {"disease": name, "risk_percent": risk, "explanation": explanation,
-           "disclaimer": DISCLAIMER, "result_id": None}
+           "disclaimer": DISCLAIMER, "result_id": None,
+           "risk_factors": {"total": len(DEEP_RISK_FACTORS[factor_list]), "present": present}}
     # Signed-in users get the result saved to their history (report 3.5.1:
     # deep-check results are persisted; quick predictions are not)
     if uid is not None:
@@ -218,17 +259,9 @@ def predict_heart(b: HeartInput, uid: str | None = Depends(optional_uid)):
         "oldpeak": b.st_depression,                # ST depression
     }
 
-    # Plain-language notes for readings outside their usual range
-    notes = []
-    if b.resting_bp >= 140:
-        notes.append("Resting blood pressure is in the hypertensive range (>= 140 mmHg).")
-    if b.cholesterol >= 240:
-        notes.append("Total cholesterol is high (>= 240 mg/dL).")
-    if b.exercise_induced_angina:
-        notes.append("Chest pain during exercise is a recognised warning sign.")
-    if b.st_depression >= 2:
-        notes.append("ST depression of 2 or more is associated with higher risk.")
-    return _deep("heart", row, notes, b, uid)
+    # The risk factors this person has, with plain-language notes (risk_factors.py)
+    factors = heart_factors(b, with_stress_test=True)
+    return _deep("heart", row, factors, b, uid)
 
 
 # Heart deep check WITHOUT an exercise stress test (reduced model, H1, approved at
@@ -246,13 +279,9 @@ def predict_heart_reduced(b: HeartReducedInput, uid: str | None = Depends(option
         "restecg": b.resting_ecg,                  # resting ECG result
     }
 
-    # Plain-language notes for readings outside their usual range
-    notes = []
-    if b.resting_bp >= 140:
-        notes.append("Resting blood pressure is in the hypertensive range (>= 140 mmHg).")
-    if b.cholesterol >= 240:
-        notes.append("Total cholesterol is high (>= 240 mg/dL).")
-    return _deep("heart", row, notes, b, uid, role="reduced")
+    # The risk factors this person has, without the stress-test ones (risk_factors.py)
+    factors = heart_factors(b, with_stress_test=False)
+    return _deep("heart", row, factors, b, uid, role="reduced")
 
 
 # Stroke deep check: app field names -> the column names of the stroke dataset
@@ -271,17 +300,9 @@ def predict_stroke(b: StrokeInput, uid: str | None = Depends(optional_uid)):
         "smoking_status": b.smoking_status,
     }
 
-    # Plain-language notes for readings outside their usual range
-    notes = []
-    if b.hypertension:
-        notes.append("Hypertension is the strongest modifiable stroke risk factor.")
-    if b.avg_glucose_level >= 140:
-        notes.append("Average glucose level is elevated (>= 140 mg/dL).")
-    if b.bmi >= 30:
-        notes.append("BMI is in the obese range (>= 30).")
-    if b.smoking_status == "smokes":
-        notes.append("Current smoking increases stroke risk.")
-    return _deep("stroke", row, notes, b, uid)
+    # The risk factors this person has, with plain-language notes (risk_factors.py)
+    factors = stroke_factors(b)
+    return _deep("stroke", row, factors, b, uid)
 
 
 # Diabetes deep check: app field names -> the column names of the diabetes dataset
@@ -298,17 +319,9 @@ def predict_diabetes(b: DiabetesInput, uid: str | None = Depends(optional_uid)):
         "blood_glucose_level": b.blood_glucose_level,
     }
 
-    # Plain-language notes for readings outside their usual range
-    notes = []
-    if b.hba1c_level >= 6.5:
-        notes.append("HbA1c is in the diabetic range (>= 6.5%).")
-    elif b.hba1c_level >= 5.7:
-        notes.append("HbA1c is in the prediabetic range (5.7-6.4%).")
-    if b.blood_glucose_level >= 200:
-        notes.append("Blood glucose is very high (>= 200 mg/dL).")
-    if b.bmi >= 30:
-        notes.append("BMI is in the obese range (>= 30).")
-    return _deep("diabetes", row, notes, b, uid)
+    # The risk factors this person has, with plain-language notes (risk_factors.py)
+    factors = diabetes_factors(b)
+    return _deep("diabetes", row, factors, b, uid)
 
 
 # ------------------------------------------------------------ History (FR-10)
