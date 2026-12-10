@@ -6,7 +6,14 @@
 //               '-------'                   replaces Figure 3.22's circle with a tick)
 //              [ High risk ]             <- the risk word, for colour-blind users
 //   | Heart Disease                    ^ |
-//   |  Based on your deep check ...      |   <- explanation + disclaimer
+//   |  The model estimates ...           |   <- the risk paragraph
+//   |  Risk factors: 5 of 8  [..] [..]   |   <- new results only (SV, Dec 2026)
+//   |  Why your estimate is this high    |   <- the API's notes as bullets
+//   |  How to lower your risk            |   <- links (new results only)
+//   |  This is a screening estimate ...  |   <- disclaimer
+//
+// A History result has only its saved notes (no risk factors), so it shows
+// the one paragraph as before: risk, notes, disclaimer.
 //
 // Opened in two ways:
 //  - right after a deep check (from the Home tab)  -> tab = AppTabs.home
@@ -24,7 +31,9 @@ import '../services/prediction_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/expandable_card.dart';
+import '../widgets/lower_your_risk.dart';
 import '../widgets/phone_width.dart';
+import '../widgets/risk_details.dart';
 import '../widgets/risk_visuals.dart';
 
 class DeepCheckResultScreen extends StatelessWidget {
@@ -46,6 +55,16 @@ class DeepCheckResultScreen extends StatelessWidget {
     // The paragraph in the card: the one passed in, else the result's own
     // (the API's notes), else the standard sentence built from the percentage
     final text = explanation ?? result.explanation ?? PredictionService.deepExplanation(result);
+
+    // A NEW result from the API knows its risk factors -> the parts with
+    // headings. A History result (explanation passed in) -> one paragraph.
+    final showParts = explanation == null && result.riskFactorTotal > 0;
+    final Widget cardText;
+    if (showParts) {
+      cardText = _ResultParts(services: services, result: result);
+    } else {
+      cardText = Text(text, textAlign: TextAlign.center, style: AppFonts.body(size: 14));
+    }
 
     return Scaffold(
       bottomNavigationBar: AppBottomNav(currentIndex: tab),
@@ -83,11 +102,7 @@ class DeepCheckResultScreen extends StatelessWidget {
                 initiallyExpanded: true,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 40),
-                  child: Text(
-                    text,
-                    textAlign: TextAlign.center,
-                    style: AppFonts.body(size: 14),
-                  ),
+                  child: cardText,
                 ),
               ),
               const SizedBox(height: 8),
@@ -103,6 +118,51 @@ class DeepCheckResultScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The text of a new deep-check result, split into parts with small headings,
+/// because the notes are now longer (SV feedback: more technical detail).
+class _ResultParts extends StatelessWidget {
+  const _ResultParts({required this.services, required this.result});
+
+  final AppServices services;
+  final RiskResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ---- the risk: "The model estimates ... Your result is above that."
+        Text(PredictionService.riskParagraph(result), style: AppFonts.body(size: 15)),
+        const SizedBox(height: 18),
+        // ---- "Risk factors: 5 of 8" and the chips
+        RiskFactorCount(result: result),
+        // ---- the notes, one bullet per risk factor (biggest effect first)
+        if (result.notes.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text('Why your estimate is this high', style: AppFonts.heading(size: 16)),
+          const SizedBox(height: 8),
+          NoteBullets(notes: result.notes),
+        ],
+        // ---- videos and pages for these risk factors
+        if (result.riskFactors.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text('How to lower your risk', style: AppFonts.heading(size: 16)),
+          const SizedBox(height: 10),
+          LowerYourRiskSection(
+            guides: services.tutorials,
+            factorIds: [for (final f in result.riskFactors) f.id],
+          ),
+        ],
+        const SizedBox(height: 18),
+        // ---- the disclaimer the report requires
+        Text(PredictionService.disclaimer,
+            key: const Key('deepDisclaimer'),
+            style: AppFonts.body(size: 14, color: AppColors.hint)),
+      ],
     );
   }
 }

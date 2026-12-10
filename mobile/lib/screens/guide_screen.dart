@@ -5,7 +5,7 @@
 //   (icon)
 //   Measuring your blood pressure           <- serif title
 //   [ Helps with: Resting BP ]              <- grey chip
-//   [        > video placeholder        ]   <- 16:9 box
+//   [        > video (or placeholder)   ]   <- 16:9 box; tap opens the video
 //   Before you measure                      <- section heading
 //   • No coffee, exercise or smoking...     <- bullets / paragraph
 //   ...
@@ -16,9 +16,11 @@
 import 'package:flutter/material.dart';
 
 import '../models/tutorial.dart';
+import '../navigation/external_link.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/phone_width.dart';
+import '../widgets/pressable.dart';
 
 class GuideScreen extends StatelessWidget {
   const GuideScreen({super.key, required this.topic});
@@ -85,47 +87,63 @@ class _UsedForChip extends StatelessWidget {
   }
 }
 
-/// The video area. No video recorded yet (url is null) -> a placeholder.
-///
-/// To play real videos later: put a link in "url" in tutorials.json, add the
-/// url_launcher package (flutter pub add url_launcher) and open it with
-/// launchUrl(Uri.parse(video.url!)) when this box is tapped.
+/// The video area.
+///   - with a link (url in tutorials.json): tapping it opens the video in the
+///     YouTube app or the browser (navigation/external_link.dart)
+///   - no video yet (url is null): a "Video coming soon" placeholder
 class _VideoBox extends StatelessWidget {
   const _VideoBox({required this.video});
   final TutorialVideo video;
 
   @override
   Widget build(BuildContext context) {
-    final hasLink = video.url != null;
+    final url = video.url;
+
+    // What is written in the box (the same in both cases, except the last line)
+    final content = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.play_circle_outline_rounded,
+            color: AppColors.onPrimary.withValues(alpha: 0.85), size: 56),
+        const SizedBox(height: 8),
+        Text(video.title,
+            textAlign: TextAlign.center,
+            style: AppFonts.body(size: 15, weight: FontWeight.w700, color: AppColors.onPrimary)),
+        const SizedBox(height: 4),
+        Text(url != null ? 'Tap to watch (opens YouTube)' : 'Video coming soon',
+            textAlign: TextAlign.center,
+            style: AppFonts.body(size: 14, color: AppColors.onPrimary)),
+      ],
+    );
 
     // AspectRatio keeps the box 16:9 (like a video) at any screen width.
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: Container(
-        key: const Key('videoPlaceholder'),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-          gradient: const LinearGradient(colors: AppColors.videoBox),
-          boxShadow: AppTheme.softShadow,
+    if (url != null) {
+      // Tappable: it floats and presses like every other tappable item
+      return AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Pressable(
+          key: const Key('videoLink'),
+          onTap: () => openExternalLink(context, url),
+          decoration: const BoxDecoration(gradient: LinearGradient(colors: AppColors.videoBox)),
+          splashColor: AppTheme.pressTintOnColour,
+          child: Padding(padding: const EdgeInsets.all(16), child: content),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.play_circle_outline_rounded,
-                color: AppColors.onPrimary.withValues(alpha: 0.85), size: 56),
-            const SizedBox(height: 8),
-            Text(video.title,
-                textAlign: TextAlign.center,
-                style: AppFonts.body(size: 15, weight: FontWeight.w700, color: AppColors.onPrimary)),
-            const SizedBox(height: 4),
-            Text(hasLink ? video.url! : 'Video coming soon',
-                textAlign: TextAlign.center,
-                style: AppFonts.body(size: 14, color: AppColors.onPrimary)),
-          ],
+      );
+    } else {
+      return AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Container(
+          key: const Key('videoPlaceholder'),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+            gradient: const LinearGradient(colors: AppColors.videoBox),
+            boxShadow: AppTheme.softShadow,
+          ),
+          child: content,
         ),
-      ),
-    );
+      );
+    }
   }
 }
 

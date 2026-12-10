@@ -1,0 +1,227 @@
+{
+  "_comment": "Links for 'How to lower your risk' (Quick and Deep-Check results). by_factor: one list per risk-factor id the API sends (risk_factors.present[].id). Age has no links, because it can't change. type: 'video' or 'page'. All links checked on 2026-12-10.",
+  "start_simple": {
+    "text": "Start small: a 10-minute walk or home workout counts. WHO recommends at least 150 minutes of moderate activity a week.",
+    "links": [
+      {
+        "title": "10 minute living room workout",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=O5YX5xg8Seg"
+      },
+      {
+        "title": "Physical activity: how much you need",
+        "source": "WHO",
+        "type": "page",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/physical-activity"
+      }
+    ]
+  },
+  "safety": "If your risk is high, or you get chest pain or breathlessness, see a doctor before starting new exercise.",
+  "by_factor": {
+    "high_bp": [
+      {
+        "title": "High blood pressure and cholesterol",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=nXN1ytV6WGU"
+      },
+      {
+        "title": "High blood pressure",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/high-blood-pressure/"
+      }
+    ],
+    "high_chol": [
+      {
+        "title": "Foods to reduce high cholesterol naturally",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=RnF3j-IvhQc"
+      },
+      {
+        "title": "How to lower your cholesterol",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/high-cholesterol/how-to-lower-your-cholesterol/"
+      }
+    ],
+    "bmi": [
+      {
+        "title": "Diet, exercise and your heart",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=0-_-JBqnhHA"
+      },
+      {
+        "title": "Lose weight",
+        "source": "NHS Better Health",
+        "type": "page",
+        "url": "https://www.nhs.uk/better-health/lose-weight/"
+      }
+    ],
+    "smoking": [
+      {
+        "title": "Klinik Berhenti Merokok",
+        "source": "MyHEALTH KKM",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=C2-qb1k8Zpc"
+      },
+      {
+        "title": "JomQuit: quit smoking service",
+        "source": "Ministry of Health Malaysia",
+        "type": "page",
+        "url": "https://jomquit.moh.gov.my/"
+      }
+    ],
+    "inactive": [
+      {
+        "title": "10 minute living room workout",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=O5YX5xg8Seg"
+      },
+      {
+        "title": "Fitness Studio exercise videos",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/nhs-fitness-studio/"
+      }
+    ],
+    "diet": [
+      {
+        "title": "Diet, exercise and your heart",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=0-_-JBqnhHA"
+      },
+      {
+        "title": "Healthy diet",
+        "source": "WHO",
+        "type": "page",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"
+      }
+    ],
+    "alcohol": [
+      {
+        "title": "Tips on cutting down on alcohol",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/live-well/alcohol-advice/tips-on-cutting-down-alcohol/"
+      }
+    ],
+    "glucose": [
+      {
+        "title": "You've got prediabetes. What now?",
+        "source": "CDC",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=xh41aSPf5_M"
+      },
+      {
+        "title": "Type 2 diabetes",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/type-2-diabetes/"
+      }
+    ],
+    "hba1c": [
+      {
+        "title": "You've got prediabetes. What now?",
+        "source": "CDC",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=xh41aSPf5_M"
+      },
+      {
+        "title": "Type 2 diabetes",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/type-2-diabetes/"
+      }
+    ],
+    "high_sugar": [
+      {
+        "title": "You've got prediabetes. What now?",
+        "source": "CDC",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=xh41aSPf5_M"
+      },
+      {
+        "title": "Type 2 diabetes",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/type-2-diabetes/"
+      }
+    ],
+    "heart_disease": [
+      {
+        "title": "How can I reduce my risk of having a heart attack?",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=57SDJlhNQbY"
+      },
+      {
+        "title": "Preventing coronary heart disease",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/coronary-heart-disease/prevention/"
+      }
+    ],
+    "ecg": [
+      {
+        "title": "How can I reduce my risk of having a heart attack?",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=57SDJlhNQbY"
+      },
+      {
+        "title": "Preventing coronary heart disease",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/coronary-heart-disease/prevention/"
+      }
+    ],
+    "max_heart_rate": [
+      {
+        "title": "How can I reduce my risk of having a heart attack?",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=57SDJlhNQbY"
+      },
+      {
+        "title": "Preventing coronary heart disease",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/coronary-heart-disease/prevention/"
+      }
+    ],
+    "exercise_angina": [
+      {
+        "title": "How can I reduce my risk of having a heart attack?",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=57SDJlhNQbY"
+      },
+      {
+        "title": "Preventing coronary heart disease",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/coronary-heart-disease/prevention/"
+      }
+    ],
+    "st_depression": [
+      {
+        "title": "How can I reduce my risk of having a heart attack?",
+        "source": "British Heart Foundation",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=57SDJlhNQbY"
+      },
+      {
+        "title": "Preventing coronary heart disease",
+        "source": "NHS",
+        "type": "page",
+        "url": "https://www.nhs.uk/conditions/coronary-heart-disease/prevention/"
+      }
+    ]
+  }
+}

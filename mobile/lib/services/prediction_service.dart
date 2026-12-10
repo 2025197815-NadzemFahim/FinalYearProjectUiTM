@@ -46,9 +46,69 @@ abstract class PredictionService {
     } else {
       whatThePercentIs = '';
     }
+    // People of the same sex and age when the API sent them, else the whole
+    // survey (demo / offline)
+    final comparison = peerComparison(r) ?? comparedWithAverage(r);
     return 'Your responses indicate a ${r.level.word} risk of '
-        '${r.disease.label.toLowerCase()}$whatThePercentIs. ${comparedWithAverage(r)} '
+        '${r.disease.label.toLowerCase()}$whatThePercentIs. $comparison '
         'Continue to the deep check for a more detailed evaluation.';
+  }
+
+  /// Two sentences comparing the result with people of the same sex and age
+  /// group in the survey (null when the API sent no peer rate):
+  ///   "Among men aged 50-54 in the survey, about 14 in 100 had prediabetes or
+  ///    diabetes. Your result is about 3 times that."
+  static String? peerComparison(RiskResult r) {
+    final peer = r.peer;
+    if (peer == null) {
+      return null;
+    }
+
+    // "men aged 50-54" / "women aged 80 and over"
+    final people = peer.sex == 'female' ? 'women' : 'men';
+    // RiskCheck.who is "people had a stroke": here we only need "had a stroke"
+    final who = r.check.who.replaceFirst('people ', '');
+
+    // Sentence A: how many in 100 of them had the disease
+    final String inHundred;
+    if (peer.percent < 1) {
+      inHundred = 'fewer than 1 in 100';
+    } else {
+      inHundred = 'about ${peer.percent.round()} in 100';
+    }
+    final sentenceA = 'Among $people aged ${peer.ageGroup} in the survey, $inHundred $who.';
+
+    // Sentence B: below / above / "N times". "N times" only when the group's
+    // rate is at least 1%: a tiny rate would give silly ratios like "40 times".
+    final ratio = r.percent / peer.percent;
+    final String sentenceB;
+    if (r.percent < peer.percent) {
+      sentenceB = 'Your result is below that.';
+    } else if (ratio < 2 || peer.percent < 1) {
+      sentenceB = 'Your result is above that.';
+    } else {
+      sentenceB = 'Your result is about ${ratio.round()} times that.';
+    }
+    return '$sentenceA $sentenceB';
+  }
+
+  /// The reasons from RiskResult.deepCheckReasons as one sentence:
+  /// ["you have 3 risk factors", "your result is above people your age"]
+  ///   -> "You have 3 risk factors and your result is above people your age."
+  static String deepCheckAdvice(List<String> reasons) {
+    if (reasons.isEmpty) {
+      return '';
+    }
+    // "a", "a and b", "a, b and c"
+    final String joined;
+    if (reasons.length == 1) {
+      joined = reasons.first;
+    } else {
+      final allButLast = reasons.sublist(0, reasons.length - 1).join(', ');
+      joined = '$allButLast and ${reasons.last}';
+    }
+    // Capital letter at the start, full stop at the end
+    return '${joined[0].toUpperCase()}${joined.substring(1)}.';
   }
 
   /// Two sentences: (A) how many people in the training data had the disease,
@@ -109,8 +169,7 @@ abstract class PredictionService {
     List<String> notes, {
     String disclaimer = PredictionService.disclaimer,
   }) {
-    final risk = 'The model estimates ${_article(r.percent)} ${r.percentText}% likelihood of '
-        '${r.disease.label.toLowerCase()}. ${comparedWithAverage(r)}';
+    final risk = riskParagraph(r);
 
     // One "bullet + note" line per note
     final bulletLines = [for (final note in notes) '• $note'];
@@ -119,6 +178,12 @@ abstract class PredictionService {
     // Paragraphs separated by an empty line; no empty paragraph when there are no notes.
     return [risk, if (bullets.isNotEmpty) bullets, disclaimer].join('\n\n');
   }
+
+  /// The first paragraph of a deep-check result: the % and how it compares.
+  /// (The Deep-Check Result screen shows it above the risk factors and notes.)
+  static String riskParagraph(RiskResult r) =>
+      'The model estimates ${_article(r.percent)} ${r.percentText}% likelihood of '
+      '${r.disease.label.toLowerCase()}. ${comparedWithAverage(r)}';
 
   /// "an 80%", "an 8.5%", "an 11%", "an 18%" but "a 50%" (by how the number sounds).
   static String _article(double percent) {
@@ -156,15 +221,39 @@ class ApiPredictionService implements PredictionService {
     // One RiskResult per disease in the answer
     final answers = body['results'] as List;
     final results = [
-      for (final r in answers)
-        RiskResult(
-          disease: _diseases[r['disease']]!,
-          percent: (r['risk_percent'] as num).toDouble(),
-          quick: true, // Quick Prediction: uses the quick models' cut-offs
-        ),
+      for (final r in answers) _quickResult(r as Map<String, dynamic>),
     ];
     results.sort((a, b) => b.percent.compareTo(a.percent)); // already sorted; kept to be safe
     return results;
+  }
+
+  /// One item of the quick answer's "results" list -> a RiskResult.
+  RiskResult _quickResult(Map<String, dynamic> r) {
+    final (factors, total) = parseRiskFactors(r['risk_factors']);
+    final peer = r['peer'];
+    return RiskResult(
+      disease: _diseases[r['disease']]!,
+      percent: (r['risk_percent'] as num).toDouble(),
+      quick: true, // Quick Prediction: uses the quick models' cut-offs
+      riskFactors: factors,
+      riskFactorTotal: total,
+      notes: [for (final note in r['explanation'] as List? ?? const []) '$note'],
+      peer: peer is Map<String, dynamic> ? PeerRate.fromJson(peer) : null,
+    );
+  }
+
+  /// The API's "risk_factors": {"total": 7, "present": [...]} -> (the list, 7).
+  /// Missing (an older API) -> (empty list, 0), so the screens hide that part.
+  static (List<RiskFactor>, int) parseRiskFactors(Object? json) {
+    if (json is! Map<String, dynamic>) {
+      return (const <RiskFactor>[], 0);
+    }
+    final factors = [
+      for (final f in json['present'] as List? ?? const [])
+        RiskFactor.fromJson(f as Map<String, dynamic>),
+    ];
+    final total = (json['total'] as num?)?.toInt() ?? 0;
+    return (factors, total);
   }
 
   @override
@@ -198,11 +287,17 @@ class ApiPredictionService implements PredictionService {
     // The API's own disclaimer, or ours if it sent none
     final disclaimer = body['disclaimer'] as String? ?? PredictionService.disclaimer;
 
+    // The risk factors this person has (and how many the check looks at)
+    final (factors, total) = parseRiskFactors(body['risk_factors']);
+
     return RiskResult(
       disease: disease,
       percent: result.percent,
       explanation: PredictionService.explainWithNotes(result, notes, disclaimer: disclaimer),
       withoutStressTest: withoutStressTest,
+      riskFactors: factors,
+      riskFactorTotal: total,
+      notes: notes, // the same notes, kept as a list for the result screen's bullets
     );
   }
 
@@ -267,14 +362,58 @@ class ApiPredictionService implements PredictionService {
 // Sample numbers (no backend): the mockups' values
 // =============================================================================
 class DemoPredictionService implements PredictionService {
+  // Sample risk factors, notes and same-age rates in the shape the real API
+  // sends (risk_factors / explanation / peer), for a man aged 52 with BMI 27.3.
+  static const _heartFactors = [
+    RiskFactor(id: 'high_bp', label: 'High blood pressure', riskIfHealthy: 38),
+    RiskFactor(id: 'bmi', label: 'BMI 27.3', riskIfHealthy: 45),
+    RiskFactor(id: 'age', label: 'Age 52'),
+  ];
+  static const _diabetesFactors = [
+    RiskFactor(id: 'bmi', label: 'BMI 27.3', riskIfHealthy: 31.5),
+    RiskFactor(id: 'high_chol', label: 'High cholesterol', riskIfHealthy: 34.2),
+    RiskFactor(id: 'age', label: 'Age 52'),
+  ];
+  static const _strokeFactors = [
+    RiskFactor(id: 'high_bp', label: 'High blood pressure', riskIfHealthy: 12),
+    RiskFactor(id: 'smoking', label: 'Smoking', riskIfHealthy: 16.4),
+  ];
+  static const _heartNotes = [
+    'You have been told you have high blood pressure. High blood pressure strains the heart '
+        'and damages blood vessels over time. Without high blood pressure, the model\'s '
+        'estimate would be 38% instead of 50%.',
+    'BMI 27.3 is in the overweight range for Asian adults (23 to 27.4); a healthy BMI is 18.5 '
+        'to 22.9. With a BMI of 22, the model\'s estimate would be 45% instead of 50%.',
+    'You are 52. The risk of heart disease rises from age 45 in men and 55 in women.',
+  ];
+  static const _diabetesNotes = [
+    'BMI 27.3 is in the overweight range for Asian adults (23 to 27.4); a healthy BMI is 18.5 '
+        'to 22.9. With a BMI of 22, the model\'s estimate would be 31.5% instead of 40%.',
+    'You have been told you have high cholesterol. Without high cholesterol, the model\'s '
+        'estimate would be 34.2% instead of 40%.',
+    'You are 52. Type 2 diabetes becomes more common from age 45.',
+  ];
+  static const _strokeNotes = [
+    'You have been told you have high blood pressure. Without high blood pressure, the '
+        'model\'s estimate would be 12% instead of 20%.',
+    'You have smoked at least 100 cigarettes in your life. If you had never smoked, the '
+        'model\'s estimate would be 16.4% instead of 20%.',
+  ];
+
   @override
   Future<List<RiskResult>> quickPredict(Map<String, Object> request) async {
     await Future.delayed(const Duration(milliseconds: 600)); // pretend network delay
     final results = [
-      // Sample values from Figure 3.20
-      const RiskResult(disease: Disease.heart, percent: 50, quick: true),
-      const RiskResult(disease: Disease.diabetes, percent: 40, quick: true),
-      const RiskResult(disease: Disease.stroke, percent: 20, quick: true),
+      // Sample values from Figure 3.20; the same-age rates are BRFSS men aged 50-54
+      const RiskResult(disease: Disease.heart, percent: 50, quick: true,
+          riskFactors: _heartFactors, riskFactorTotal: 8, notes: _heartNotes,
+          peer: PeerRate(sex: 'male', ageGroup: '50-54', percent: 6.7)),
+      const RiskResult(disease: Disease.diabetes, percent: 40, quick: true,
+          riskFactors: _diabetesFactors, riskFactorTotal: 7, notes: _diabetesNotes,
+          peer: PeerRate(sex: 'male', ageGroup: '50-54', percent: 14.2)),
+      const RiskResult(disease: Disease.stroke, percent: 20, quick: true,
+          riskFactors: _strokeFactors, riskFactorTotal: 8, notes: _strokeNotes,
+          peer: PeerRate(sex: 'male', ageGroup: '50-54', percent: 2.6)),
     ];
     results.sort((a, b) => b.percent.compareTo(a.percent)); // highest first
     return results;
@@ -289,9 +428,16 @@ class DemoPredictionService implements PredictionService {
       Disease.diabetes => 62,
       Disease.stroke => 35,
     };
+    // Sample risk factors and notes (the deep checks look at 8, 7 and 8 factors)
+    final (factors, total, notes) = switch (disease) {
+      Disease.heart => (_heartFactors, 8, _heartNotes),
+      Disease.diabetes => (_diabetesFactors, 7, _diabetesNotes),
+      Disease.stroke => (_strokeFactors, 8, _strokeNotes),
+    };
     // Heart without the stress-test readings: marked like the real reduced check
     final withoutStressTest =
         disease == Disease.heart && !request.containsKey('max_heart_rate');
-    return RiskResult(disease: disease, percent: percent, withoutStressTest: withoutStressTest);
+    return RiskResult(disease: disease, percent: percent, withoutStressTest: withoutStressTest,
+        riskFactors: factors, riskFactorTotal: total, notes: notes);
   }
 }
