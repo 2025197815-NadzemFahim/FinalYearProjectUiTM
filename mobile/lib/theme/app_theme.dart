@@ -130,6 +130,110 @@ class AppTheme {
     BoxShadow(color: Color(0x590B7470), blurRadius: 18, offset: Offset(0, 6)),
   ];
 
+  // ===========================================================================
+  // TOUCH FEEDBACK (used by widgets/pressable.dart)
+  // Tappable things float a little: they rise when pointed at, sink in when
+  // pressed, and spring back up when let go. Only tappable things do this.
+  // ===========================================================================
+
+  // ---- how long each move takes
+  static const pressIn = Duration(milliseconds: 100);      // sinking in: feels instant (the one exception to 200-400 ms)
+  static const pressRelease = Duration(milliseconds: 220); // springing back up after letting go
+  static const hoverTime = Duration(milliseconds: 180);    // rising when the mouse points at it
+
+  // ---- the shape of each move (a "curve" = fast at first, then slow, etc.)
+  static const pressCurve = Curves.easeOut;          // sinks in quickly, then settles
+  static const releaseCurve = Curves.easeOutBack;    // springs back with ONE small overshoot, no wobble
+  static const hoverCurve = Curves.easeOutCubic;     // rises smoothly
+
+  // ---- how far it moves
+  static const double pressScaleSmall = 0.96; // buttons and small tiles shrink to 96% when pressed
+  static const double pressScaleCard = 0.98;  // big cards shrink to 98% (less, because they are big)
+  static const double hoverLift = 2.5;        // rises 2.5 px when pointed at or focused
+
+  // ---- keyboard focus ring (Tab key): a clear indigo outline, for accessibility
+  static const focusRingColor = AppColors.accent;
+  static const double focusRingWidth = 2.5;
+
+  /// The faint teal tint (and ripple) over an item while it is held down.
+  /// It also gives feedback when the phone asks for reduced motion.
+  static const pressTint = Color(0x0F0B7470); // teal at 6% (ripple + tint together stay soft)
+  /// The same, in white, for coloured items (main buttons, Main screen banners).
+  static const pressTintOnColour = Color(0x14FFFFFF); // white at 8%
+
+  /// Card shadows in the three states. Two layers each: one wide and faint
+  /// (the "floating" feel) and one small and close (the edge). Tinted with the
+  /// dark text colour, never pure black.
+  static const cardShadows = PressShadows(
+    rest: [
+      BoxShadow(color: Color(0x14102A33), blurRadius: 24, offset: Offset(0, 8)),
+      BoxShadow(color: Color(0x0F102A33), blurRadius: 4, offset: Offset(0, 1)),
+    ],
+    // Pointed at: higher up, so the shadow is bigger, further away and softer
+    hover: [
+      BoxShadow(color: Color(0x1A102A33), blurRadius: 32, offset: Offset(0, 14)),
+      BoxShadow(color: Color(0x0A102A33), blurRadius: 6, offset: Offset(0, 2)),
+    ],
+    // Pressed: pushed into the surface, so the shadow is small and tight
+    pressed: [
+      BoxShadow(color: Color(0x10102A33), blurRadius: 10, offset: Offset(0, 3)),
+      BoxShadow(color: Color(0x14102A33), blurRadius: 2, offset: Offset(0, 1)),
+    ],
+  );
+
+  /// The teal glow under the main buttons, in the same three states.
+  static const buttonShadows = PressShadows(
+    rest: [
+      BoxShadow(color: Color(0x590B7470), blurRadius: 18, offset: Offset(0, 6)),
+      BoxShadow(color: Color(0x260B7470), blurRadius: 4, offset: Offset(0, 1)),
+    ],
+    hover: [
+      BoxShadow(color: Color(0x660B7470), blurRadius: 26, offset: Offset(0, 10)),
+      BoxShadow(color: Color(0x1F0B7470), blurRadius: 6, offset: Offset(0, 2)),
+    ],
+    pressed: [
+      BoxShadow(color: Color(0x400B7470), blurRadius: 8, offset: Offset(0, 2)),
+      BoxShadow(color: Color(0x330B7470), blurRadius: 2, offset: Offset(0, 1)),
+    ],
+  );
+
+  /// Lighter shadows for small tiles (answer options, the back arrow, the
+  /// Male/Female toggle): many of them sit close together, so they float less.
+  static const tileShadows = PressShadows(
+    rest: [
+      BoxShadow(color: Color(0x0D102A33), blurRadius: 8, offset: Offset(0, 2)),
+      BoxShadow(color: Color(0x0A102A33), blurRadius: 2, offset: Offset(0, 1)),
+    ],
+    hover: [
+      BoxShadow(color: Color(0x14102A33), blurRadius: 14, offset: Offset(0, 5)),
+      BoxShadow(color: Color(0x0A102A33), blurRadius: 3, offset: Offset(0, 1)),
+    ],
+    pressed: [
+      BoxShadow(color: Color(0x0A102A33), blurRadius: 3, offset: Offset(0, 1)),
+      BoxShadow(color: Color(0x0F102A33), blurRadius: 1, offset: Offset(0, 0.5)),
+    ],
+  );
+
+  // ---- input boxes: they do NOT shrink (the text must stay still while
+  // typing). When focused they rise a little and get a soft teal glow.
+  static const double fieldFocusLift = 1.5; // rises 1.5 px while typing in it
+  static const List<BoxShadow> fieldFocusGlow = [
+    BoxShadow(color: Color(0x330B7470), blurRadius: 14, spreadRadius: 1, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x1A0B7470), blurRadius: 3, offset: Offset(0, 1)),
+  ];
+
+  // ---- bottom bar: the newly chosen tab's icon "pops" (a little bigger, then back)
+  static const double navPopScale = 1.18;                  // grows to 118%...
+  static const navPopTime = Duration(milliseconds: 250);   // ...and is back to normal after 250 ms
+
+  // ---- screen opening: cards fade in while drifting up, one after another
+  static const double entranceDrift = 10;                   // starts 10 px lower
+  static const entranceTime = Duration(milliseconds: 280);  // each card's fade-in
+  static const entranceStagger = Duration(milliseconds: 50); // the next card starts 50 ms later
+  static const int entranceMaxItems = 3;                    // only the first 3 items take part
+  static const entranceCurve = Curves.easeOutCubic;
+  // (Item 3 starts at 2 x 50 = 100 ms and ends at 100 + 280 = 380 ms: under 400.)
+
   /// Teal -> indigo, on the main buttons, the header wave and the selected tab.
   static const primaryGradient = LinearGradient(
     begin: Alignment.centerLeft,
@@ -151,6 +255,13 @@ class AppTheme {
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: softShadow,
       );
+
+  /// The frosted card look WITHOUT its shadow, for tappable cards: Pressable
+  /// adds the shadow itself (AppTheme.cardShadows), so it can change on touch.
+  static const frostedSurface = BoxDecoration(
+    color: AppColors.card,
+    border: Border.fromBorderSide(BorderSide(color: AppColors.cardBorder)),
+  );
 
   /// The app-wide Material theme. Widgets that aren't given a style use these.
   static ThemeData light() {
@@ -228,6 +339,18 @@ class AppTheme {
       ),
     );
   }
+}
+
+/// The shadows of one tappable thing in its three states (see Pressable).
+class PressShadows {
+  const PressShadows({required this.rest, required this.hover, required this.pressed});
+
+  final List<BoxShadow> rest;    // resting: floating a little
+  final List<BoxShadow> hover;   // pointed at or focused: risen a little
+  final List<BoxShadow> pressed; // held down: pushed in
+
+  /// No shadow at all (for example a disabled button).
+  static const none = PressShadows(rest: [], hover: [], pressed: []);
 }
 
 /// How one page replaces another. Every page gets the gradient background

@@ -36,6 +36,7 @@ import '../widgets/labeled_dropdown.dart';
 import '../widgets/phone_width.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/saved_details_card.dart';
+import '../widgets/secondary_button.dart';
 import '../widgets/yes_no_table.dart';
 import 'deep_check_result_screen.dart';
 
@@ -250,10 +251,10 @@ class _DeepCheckInputScreenState extends State<DeepCheckInputScreen> {
         ),
         const SizedBox(height: 12),
         Center(
-          child: OutlinedButton(
+          child: SecondaryButton(
             key: const Key('stressNo'),
+            label: 'No, continue without it',
             onPressed: () => choose(false),
-            child: const Text('No, continue without it'),
           ),
         ),
       ],

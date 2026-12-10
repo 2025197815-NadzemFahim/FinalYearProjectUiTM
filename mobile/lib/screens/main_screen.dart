@@ -20,6 +20,8 @@ import '../navigation/guides.dart';
 import '../services/app_services.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/float_in.dart';
+import '../widgets/pressable.dart';
 import 'lifestyle_check_screen.dart';
 import 'quick_prediction_input_screen.dart';
 
@@ -44,51 +46,57 @@ class MainScreen extends StatelessWidget {
         _Header(text: 'Welcome back,\n$_firstName!'),
         _DetailsBanner(services: services),
         const SizedBox(height: 28),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: _ActionCard(
-                  key: const Key('predictCard'),
-                  background: AppColors.lavenderCard,
-                  icon: Icons.edit_calendar,
-                  iconColor: AppColors.accent,
-                  title: 'Predict a Disease with AI Model',
-                  subtitle: 'Predicting a disease of Heart Disease, Diabetes or Stroke',
-                  // Completes any missing details first (asked once), then opens
-                  // the Quick Prediction form on top of the Home tab.
-                  onTap: () async {
-                    final complete = await ensureDetailsComplete(context, services);
-                    // Stopped part-way, or the screen closed meanwhile
-                    if (!complete || !context.mounted) {
-                      return;
-                    }
-                    await Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => QuickPredictionInputScreen(services: services)));
-                  },
+        // The cards float in one after another when the screen opens
+        // (widgets/float_in.dart): action cards, then banners, then info cards.
+        FloatIn(
+          group: 'main',
+          index: 0,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: _ActionCard(
+                    key: const Key('predictCard'),
+                    background: AppColors.lavenderCard,
+                    icon: Icons.edit_calendar,
+                    iconColor: AppColors.accent,
+                    title: 'Predict a Disease with AI Model',
+                    subtitle: 'Predicting a disease of Heart Disease, Diabetes or Stroke',
+                    // Completes any missing details first (asked once), then opens
+                    // the Quick Prediction form on top of the Home tab.
+                    onTap: () async {
+                      final complete = await ensureDetailsComplete(context, services);
+                      // Stopped part-way, or the screen closed meanwhile
+                      if (!complete || !context.mounted) {
+                        return;
+                      }
+                      await Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => QuickPredictionInputScreen(services: services)));
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _ActionCard(
-                  key: const Key('historyCard'),
-                  background: AppColors.mintCard,
-                  icon: Icons.document_scanner_outlined,
-                  iconColor: AppColors.primary,
-                  title: 'View Prediction History',
-                  subtitle: 'Viewing previous disease prediction.',
-                  onTap: () => AppTabs.goTo(context, AppTabs.history), // switch tab
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _ActionCard(
+                    key: const Key('historyCard'),
+                    background: AppColors.mintCard,
+                    icon: Icons.document_scanner_outlined,
+                    iconColor: AppColors.primary,
+                    title: 'View Prediction History',
+                    subtitle: 'Viewing previous disease prediction.',
+                    onTap: () => AppTabs.goTo(context, AppTabs.history), // switch tab
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 24),
-        _BannerCarousel(services: services),
+        FloatIn(group: 'main', index: 1, child: _BannerCarousel(services: services)),
         const SizedBox(height: 24),
-        _InfoCardRow(services: services),
+        FloatIn(group: 'main', index: 2, child: _InfoCardRow(services: services)),
         const SizedBox(height: 24),
       ],
     );
@@ -175,22 +183,22 @@ class _BannerRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 20, 28, 0),
-      child: Material(
-        color: color,
-        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-          onTap: onTap,
+      // Pressable: when it can be tapped, the banner rises when pointed at and
+      // sinks in when pressed. While loading (onTap == null) it stays still.
+      child: Pressable(
+        onTap: onTap,
+        decoration: BoxDecoration(color: color),
+        borderRadius: AppTheme.radiusSmall,
+        shadows: PressShadows.none, // it had no shadow before: it stays flat
           child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                icon,
-                const SizedBox(width: 12),
-                Expanded(child: Text(text, style: AppFonts.body(size: 14))),
-                if (onTap != null) const Icon(Icons.chevron_right_rounded, color: AppColors.hint),
-              ],
-            ),
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              icon,
+              const SizedBox(width: 12),
+              Expanded(child: Text(text, style: AppFonts.body(size: 14))),
+              if (onTap != null) const Icon(Icons.chevron_right_rounded, color: AppColors.hint),
+            ],
           ),
         ),
       ),
@@ -244,36 +252,33 @@ class _ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Material + InkWell = a coloured, rounded area with a tap ripple.
-    return Material(
-      color: background,
-      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      elevation: 0,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Small rounded square behind the icon.
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: AppColors.field,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-                  boxShadow: AppTheme.softShadow,
-                ),
-                child: Icon(icon, color: iconColor, size: 24),
+    // Pressable = a coloured, rounded card that floats, rises when pointed
+    // at and sinks in when pressed, with a tap ripple (widgets/pressable.dart).
+    return Pressable(
+      onTap: onTap,
+      decoration: BoxDecoration(color: background),
+      // big card: shrinks less than a button (AppTheme.pressScaleCard is the default)
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Small rounded square behind the icon.
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: AppColors.field,
+                borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+                boxShadow: AppTheme.softShadow,
               ),
-              const SizedBox(height: 12),
-              Text(title, style: AppFonts.heading(size: 16)),
-              const SizedBox(height: 4),
-              Text(subtitle, style: AppFonts.body(size: 14, color: AppColors.hint)),
-            ],
-          ),
+              child: Icon(icon, color: iconColor, size: 24),
+            ),
+            const SizedBox(height: 12),
+            Text(title, style: AppFonts.heading(size: 16)),
+            const SizedBox(height: 4),
+            Text(subtitle, style: AppFonts.body(size: 14, color: AppColors.hint)),
+          ],
         ),
       ),
     );
@@ -356,6 +361,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
       height: 196, // room for a 3-line caption at the larger text size
       child: PageView.builder(
         controller: _controller,
+        clipBehavior: Clip.none, // don't cut off the banners' shadows
         itemCount: _banners.length,
         onPageChanged: (i) => setState(() => _page = i),
         // itemBuilder makes one page at a time, by index.
@@ -382,17 +388,16 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    // Pressable: the banner floats, rises when pointed at and sinks in when
+    // pressed (widgets/pressable.dart).
+    return Pressable(
       onTap: onTap,
-      child: Container(
+      // A gradient blends between colours. To use a picture instead:
+      //   image: DecorationImage(image: AssetImage('assets/heart.png'), fit: BoxFit.cover),
+      decoration: BoxDecoration(gradient: LinearGradient(colors: data.colors)),
+      splashColor: AppTheme.pressTintOnColour, // a white ripple on the colour
+      child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-          boxShadow: AppTheme.softShadow,
-          // A gradient blends between colours. To use a picture instead:
-          //   image: DecorationImage(image: AssetImage('assets/heart.png'), fit: BoxFit.cover),
-          gradient: LinearGradient(colors: data.colors),
-        ),
         child: Row(
           children: [
             Icon(data.icon, color: AppColors.onPrimary.withValues(alpha: 0.9), size: 56),
@@ -461,21 +466,23 @@ class _InfoCardRow extends StatelessWidget {
       height: 105,
       child: ListView.separated(
         scrollDirection: Axis.horizontal, // scroll left-right instead of up-down
+        clipBehavior: Clip.none, // don't cut off the cards' shadows
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: _cards.length,
         separatorBuilder: (_, _) => const SizedBox(width: 16),
         itemBuilder: (context, i) {
           final (title, color, guide) = _cards[i];
-          return GestureDetector(
+          // Pressable: the card floats, rises when pointed at and sinks in when
+          // pressed. clip: true cuts off the part of the circle that sticks
+          // out past the rounded corners.
+          return Pressable(
             key: Key('card-$guide'),
             onTap: () => openGuide(context, services, guide),
-            child: Container(
+            decoration: BoxDecoration(color: color),
+            clip: true,
+            splashColor: AppTheme.pressTintOnColour, // a white ripple on the colour
+            child: SizedBox(
               width: 315,
-              // clipBehavior cuts off the part of the circle that sticks out
-              // past the rounded corners.
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                  color: color, borderRadius: BorderRadius.circular(AppTheme.radiusCard)),
               // Stack lets the decorative circle sit behind the text.
               child: Stack(
                 children: [

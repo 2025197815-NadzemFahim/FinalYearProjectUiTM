@@ -79,9 +79,99 @@ Changed shared widgets: `ExpandableCard` gained `leading` (e.g. the ring) and `b
 chip) and its arrow now turns; `InfoRow` gained `valueWord` (the word under a coloured value);
 `AppBottomNav` now uses Flutter's `NavigationBar` (the pill behind the chosen tab).
 
+## Touch feedback (follow-up, 2026-12-01)
+
+**What changed:** only the FEEL when something is touched. The app works exactly as before:
+same items in the same places, same text, same results. Every number below is in
+`mobile/lib/theme/app_theme.dart`.
+
+**Why:** cards and buttons that react to the finger feel "alive" and confirm the tap straight
+away, which helps users who are unsure whether a tap worked (especially older users). It stays
+calm and gentle because this is a medical app: small movements, one small overshoot at most, no
+bouncing, and nothing moves by itself.
+
+### Pressable: one widget for every tappable item
+
+`Pressable` (`mobile/lib/widgets/pressable.dart`) wraps every tappable card, button and tile, so
+the feel is the same everywhere. It has three states:
+
+| State | When | What happens | Numbers |
+|---|---|---|---|
+| 1. Resting | nothing is happening | floats a little above the background | soft two-layer shadow: one wide and faint, one small and close; tinted with the dark text colour (cards) or teal (main buttons), never black |
+| 2. Hover / focus | mouse over it (web, desktop), or reached with the Tab key | rises, and its shadow grows and gets softer; the Tab key also shows an indigo ring | rises 2.5 px in 180 ms (`easeOutCubic`); ring 2.5 px |
+| 3. Pressed | finger or mouse held down | shrinks a little and its shadow tightens, as if pushed into the surface; a faint teal (or white) tint | buttons and small tiles to 96%, big cards to 98%, in 100 ms (`easeOut`) |
+| Released | finger lifted | springs back to resting with one small overshoot, no wobble | 220 ms (`easeOutBack`) |
+
+- **Why 100 ms for the press:** a press must feel instant. It is the one exception to the
+  200 to 400 ms rule for animations.
+- **Cancel:** if the finger slides off before letting go, or the list starts scrolling, nothing
+  happens and the item springs back. Scrolling never vibrates.
+- **Disabled** (e.g. a button while it is loading): no rise, no press, no vibration.
+- **Only tappable things react.** Text, the ring gauge and the risk chip never move, so users are
+  not misled into tapping them.
+- **The ripple stays.** Flutter's tap ripple is kept; the press effect comes on top of it.
+- **Tap targets stay at least 48 x 48.** A press starts on the full-size item; it shrinks only
+  after the touch.
+- **Smooth on phones.** Only position, size, shadow and colour change. The blur of the frosted
+  cards is never animated, because that is slow on phones.
+
+### Vibration (phones only)
+
+| What is tapped | Vibration |
+|---|---|
+| Main buttons (`PrimaryButton`: LOG IN, Check, Deep Check, Save...) | `HapticFeedback.lightImpact()`: a light tap |
+| Choosing an option: answer chips and rows, YES/NO cells, Male/Female, a drop-down item, a bottom-bar tab, opening or closing a result card | `HapticFeedback.selectionClick()`: a tiny click |
+| Anything else, scrolling, typing | none |
+
+Nothing is stronger than a light tap. The vibration uses the phone's own touch-vibration
+setting, so a user who turned vibration off in the phone's settings feels nothing. On the web
+it simply does nothing.
+
+### Reduced motion
+
+When the phone asks for reduced motion (Android: Settings > Accessibility > Remove animations;
+Flutter reads it with `MediaQuery.disableAnimationsOf`), nothing moves or shrinks: no rise, no
+press, no pop, no floating in. The shadow and the tint still change instantly, so a tap is still
+confirmed. **Why:** moving things can make some users dizzy or distracted (WCAG 2.3.3), and
+they asked the phone for stillness.
+
+### Other touches
+
+| Where | What | Numbers |
+|---|---|---|
+| Input boxes (text boxes, number boxes, drop-downs) | Do **not** shrink (the text must stay still while typing). While focused they rise a little and get a soft teal glow and edge. | rise 1.5 px, 180 ms |
+| Bottom bar | The newly chosen tab's icon "pops": a little bigger, then back. Only when the tab really changes, not when a screen opens. | 118%, 250 ms |
+| Screen opening (Main, Quick Result, History, Profile, Health guides) | The first cards fade in while drifting up, one after another. Only the first time the screen appears; long lists: only the first 3 cards. | 10 px, 280 ms each, 50 ms apart, all done by 380 ms |
+
+### New and changed widgets (plain words)
+
+| Widget | File | What it does |
+|---|---|---|
+| `Pressable` | `mobile/lib/widgets/pressable.dart` | The touch feedback above: float, rise, press, spring back, focus ring, vibration, reduced motion. |
+| `FocusLift` | `mobile/lib/widgets/pressable.dart` | For input boxes: rises a little and tells the box to glow while it is focused. |
+| `FloatIn` | `mobile/lib/widgets/float_in.dart` | Makes a card fade in and drift up when a screen first opens. Remembers (in the page's storage) that it has played, so it never plays again on scrolling or switching tabs. |
+| `SecondaryButton` | `mobile/lib/widgets/secondary_button.dart` | The white pill with a teal edge ("No, continue without it", "Try again", "Edit Profile"), with the same feel as the main button but no glow and no vibration. |
+
+Now using `Pressable`: `PrimaryButton`, `SecondaryButton`, the Main screen action cards, banners,
+info cards and details banner, Profile menu rows, the result and saved-details card headers,
+answer chips and rows, the YES/NO cells, the Male/Female toggle, History cards, Health guide
+cards, Settings / Privacy / My Activity rows, the (?) help button and the back arrow. Plain text
+links ("Forgot password?", "What do these results mean?", dialog buttons) keep Flutter's own
+soft highlight: text that rises would look odd. The show/hide-password eye sits inside an input
+box, so it does not move either.
+
+Screenshots (resting, hover, pressed): `C:\Users\Nadzem Fahim (NAKA)\FYP\UI_refresh_screenshots\touch\`.
+
 ## Tests
 
-All 75 tests pass and `flutter analyze` reports no issues. One test was changed:
+All 83 tests pass and `flutter analyze` reports no issues: the 75 from the refresh plus 8 new
+ones in `mobile/test/pressable_test.dart` for the touch feedback (a tap calls onTap exactly once;
+a disabled item does nothing; held down it is smaller and full size again after release; sliding
+the finger off cancels the tap; the mouse makes it rise; with reduced motion nothing shrinks or
+moves; a main button gives a light vibration and a disabled one none; scrolling a list over a
+card does not tap it, leave it pressed or vibrate).
+
+In the style refresh, one test was changed:
 `auth_flow_test.dart` "closed result card opens; Diabetes deep check uses its own form" now
 scrolls to the Diabetes card before tapping it. The cards are taller (ring + risk word), so in
 the test's small screen the closed card sat behind the bottom bar and the tap hit the bar.

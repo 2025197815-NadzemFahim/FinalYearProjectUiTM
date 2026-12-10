@@ -17,7 +17,10 @@ import '../models/tutorial.dart';
 import '../services/app_services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_back_button.dart';
+import '../widgets/float_in.dart';
 import '../widgets/phone_width.dart';
+import '../widgets/pressable.dart';
+import '../widgets/secondary_button.dart';
 import 'guide_screen.dart';
 
 class GuidesScreen extends StatefulWidget {
@@ -64,10 +67,15 @@ class _GuidesScreenState extends State<GuidesScreen> {
                     )
                   else
                     for (final topic in snapshot.data!) ...[
-                      _GuideCard(
-                        topic: topic,
-                        onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => GuideScreen(topic: topic))),
+                      // The first cards float in when the screen opens (widgets/float_in.dart)
+                      FloatIn(
+                        group: 'guides',
+                        index: snapshot.data!.indexOf(topic),
+                        child: _GuideCard(
+                          topic: topic,
+                          onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => GuideScreen(topic: topic))),
+                        ),
                       ),
                       const SizedBox(height: 12), // space between cards
                     ],
@@ -90,38 +98,34 @@ class _GuideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: AppTheme.cardDecoration(),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: Key('guide-${topic.id}'),
-          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: AppColors.tileIconBg,
-                  child: Icon(topic.icon, color: AppColors.primary),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(topic.title, style: AppFonts.heading(size: 16)),
-                      const SizedBox(height: 2),
-                      Text(topic.summary, style: AppFonts.body(size: 14, color: AppColors.hint)),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: AppColors.hint),
-              ],
+    // Pressable: the card floats, rises when pointed at and sinks in when
+    // pressed (widgets/pressable.dart).
+    return Pressable(
+      key: Key('guide-${topic.id}'),
+      onTap: onTap,
+      decoration: AppTheme.frostedSurface,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: AppColors.tileIconBg,
+              child: Icon(topic.icon, color: AppColors.primary),
             ),
-          ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(topic.title, style: AppFonts.heading(size: 16)),
+                  const SizedBox(height: 2),
+                  Text(topic.summary, style: AppFonts.body(size: 14, color: AppColors.hint)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.hint),
+          ],
         ),
       ),
     );
@@ -142,7 +146,7 @@ class _LoadError extends StatelessWidget {
         Text('The guides could not be opened.',
             textAlign: TextAlign.center, style: AppFonts.body(size: 14)),
         const SizedBox(height: 16),
-        OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+        SecondaryButton(label: 'Try again', onPressed: onRetry),
       ],
     );
   }

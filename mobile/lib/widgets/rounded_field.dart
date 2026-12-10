@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
+import 'pressable.dart';
 
 class RoundedField extends StatelessWidget {
   const RoundedField({
@@ -42,51 +43,57 @@ class RoundedField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const radius = BorderRadius.all(Radius.circular(AppTheme.radiusButton)); // pill shape
-    // The shadow sits on a DecoratedBox behind the field; the field itself
-    // draws the white pill. Validation errors appear under the pill.
-    return Stack(
-      children: [
-        Container(
-          height: 56,
-          decoration: const BoxDecoration(
-            borderRadius: radius,
-            color: AppColors.field,
-            boxShadow: AppTheme.softShadow,
+    // The shadow sits on a box behind the field; the field itself draws the
+    // white pill. Validation errors appear under the pill.
+    // FocusLift: while you type, the field rises a little and its shadow
+    // becomes a soft teal glow. It never shrinks, so the text stays still.
+    return FocusLift(
+      builder: (context, focused) => Stack(
+        children: [
+          AnimatedContainer(
+            duration: AppTheme.motion(context, AppTheme.hoverTime),
+            curve: AppTheme.hoverCurve,
+            height: 56,
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              color: AppColors.field,
+              boxShadow: focused ? AppTheme.fieldFocusGlow : AppTheme.softShadow,
+            ),
           ),
-        ),
-        TextFormField(
-          key: fieldKey,
-          controller: controller,
-          obscureText: obscure,
-          validator: validator,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          autofillHints: autofillHints,
-          onFieldSubmitted: onSubmitted,
-          inputFormatters: inputFormatters,
-          readOnly: readOnly,
-          onTap: onTap,
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: AppFonts.body(size: 15, color: AppColors.hint),
-            prefixIcon: Icon(icon, color: AppColors.iconGrey, size: 20),
-            // The space reserved for the icon (default 48 wide). Smaller = more
-            // room for text, so "First name" fits in the half-width boxes.
-            prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            suffixIcon: suffix,
-            filled: true,
-            fillColor: AppColors.field,
-            contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
-            border: const OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
-            errorBorder: const OutlineInputBorder(
-                borderRadius: radius, borderSide: BorderSide(color: AppColors.error)),
-            focusedErrorBorder: const OutlineInputBorder(
-                borderRadius: radius, borderSide: BorderSide(color: AppColors.error, width: 1.5)),
-            focusedBorder: const OutlineInputBorder(
-                borderRadius: radius, borderSide: BorderSide(color: AppColors.primary, width: 2)),
+          TextFormField(
+            key: fieldKey,
+            controller: controller,
+            obscureText: obscure,
+            validator: validator,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            autofillHints: autofillHints,
+            onFieldSubmitted: onSubmitted,
+            inputFormatters: inputFormatters,
+            readOnly: readOnly,
+            onTap: onTap,
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: AppFonts.body(size: 15, color: AppColors.hint),
+              prefixIcon: Icon(icon, color: AppColors.iconGrey, size: 20),
+              // The space reserved for the icon (default 48 wide). Smaller = more
+              // room for text, so "First name" fits in the half-width boxes.
+              prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              suffixIcon: suffix,
+              filled: true,
+              fillColor: AppColors.field,
+              contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+              border: const OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
+              errorBorder: const OutlineInputBorder(
+                  borderRadius: radius, borderSide: BorderSide(color: AppColors.error)),
+              focusedErrorBorder: const OutlineInputBorder(
+                  borderRadius: radius, borderSide: BorderSide(color: AppColors.error, width: 1.5)),
+              focusedBorder: const OutlineInputBorder(
+                  borderRadius: radius, borderSide: BorderSide(color: AppColors.primary, width: 2)),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

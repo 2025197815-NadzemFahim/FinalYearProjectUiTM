@@ -26,8 +26,10 @@ import 'package:flutter/material.dart';
 import '../services/app_services.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/float_in.dart';
 import '../widgets/menu_card.dart';
 import '../widgets/phone_width.dart';
+import '../widgets/secondary_button.dart';
 import 'guides_screen.dart';
 import 'lifestyle_check_screen.dart';
 import 'medical_history_screen.dart';
@@ -93,7 +95,8 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             // The details every check re-uses (asked once, editable here).
-            MenuCard(items: [
+            // The three cards float in one after another (widgets/float_in.dart).
+            FloatIn(group: 'profile', index: 0, child: MenuCard(items: [
               MenuItem(
                 key: const Key('menuMyDetails'),
                 icon: Icons.badge,
@@ -112,9 +115,9 @@ class ProfileScreen extends StatelessWidget {
                 label: 'Lifestyle check',
                 onTap: () => _open(context, LifestyleCheckScreen(services: services)),
               ),
-            ]),
+            ])),
             const SizedBox(height: 24),
-            MenuCard(items: [
+            FloatIn(group: 'profile', index: 1, child: MenuCard(items: [
               MenuItem(
                 key: const Key('menuActivity'),
                 icon: Icons.access_time_filled,
@@ -139,17 +142,17 @@ class ProfileScreen extends StatelessWidget {
                 label: 'Privacy & Security',
                 onTap: () => _open(context, PrivacyScreen(services: services, user: user)),
               ),
-            ]),
+            ])),
             const SizedBox(height: 24),
             // A separate card, so Log out stands apart like in the mockup.
-            MenuCard(items: [
+            FloatIn(group: 'profile', index: 2, child: MenuCard(items: [
               MenuItem(
                 key: const Key('logout'),
                 icon: Icons.logout,
                 label: 'Log out',
                 onTap: () => _confirmLogout(context),
               ),
-            ]),
+            ])),
           ],
         ),
       ),
@@ -199,7 +202,7 @@ class _ProfilePhoto extends StatelessWidget {
   }
 }
 
-/// The small grey rounded "Edit Profile" button.
+/// The rounded "Edit Profile" button.
 class _GreyPillButton extends StatelessWidget {
   const _GreyPillButton({required this.label, required this.onTap});
   final String label;
@@ -207,18 +210,8 @@ class _GreyPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.card,
-      shape: const StadiumBorder(side: BorderSide(color: AppColors.primary, width: 1.5)),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), // 48 high
-          child: Text(label,
-              style: AppFonts.body(size: 15, weight: FontWeight.w600, color: AppColors.primary)),
-        ),
-      ),
-    );
+    // The same white pill with a teal edge as SecondaryButton, with the same
+    // float / rise / press feel.
+    return SecondaryButton(label: label, onPressed: onTap);
   }
 }

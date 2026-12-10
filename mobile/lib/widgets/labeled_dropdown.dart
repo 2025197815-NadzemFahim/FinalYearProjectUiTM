@@ -2,9 +2,11 @@
 // Rating", "Chest Pain Type". Bold label above, a white rounded box with a thin
 // border, small arrow on the right.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import 'help_button.dart';
+import 'pressable.dart';
 
 class LabeledDropdown extends StatelessWidget {
   const LabeledDropdown({
@@ -38,30 +40,38 @@ class LabeledDropdown extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Container(
-          height: 52, // at least 48: easy to tap
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: AppColors.field,
-            border: Border.all(color: AppColors.divider, width: 1.2),             // thin border
-            borderRadius: BorderRadius.circular(AppTheme.radiusField),          // rounded corners
-            boxShadow: AppTheme.softShadow,
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
-              style: AppFonts.body(size: 15),
-              borderRadius: BorderRadius.circular(AppTheme.radiusField), // the opened list
-              dropdownColor: AppColors.field,
-              items: options.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
-              onChanged: (v) {
-                // null = nothing picked (the menu was closed): ignore it
-                if (v != null) {
-                  onChanged(v);
-                }
-              },
+        // FocusLift: reached with the Tab key, the box rises a little and glows
+        // teal. It never shrinks (it is an input box, not a button).
+        FocusLift(
+          builder: (context, focused) => AnimatedContainer(
+            duration: AppTheme.motion(context, AppTheme.hoverTime),
+            curve: AppTheme.hoverCurve,
+            height: 52, // at least 48: easy to tap
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: AppColors.field,
+              // thin border, teal while focused
+              border: Border.all(color: focused ? AppColors.primary : AppColors.divider, width: 1.2),
+              borderRadius: BorderRadius.circular(AppTheme.radiusField),          // rounded corners
+              boxShadow: focused ? AppTheme.fieldFocusGlow : AppTheme.softShadow, // shadow or glow
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: value,
+                isExpanded: true,
+                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
+                style: AppFonts.body(size: 15),
+                borderRadius: BorderRadius.circular(AppTheme.radiusField), // the opened list
+                dropdownColor: AppColors.field,
+                items: options.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
+                onChanged: (v) {
+                  // null = nothing picked (the menu was closed): ignore it
+                  if (v != null) {
+                    HapticFeedback.selectionClick(); // a light "click" on a phone
+                    onChanged(v);
+                  }
+                },
+              ),
             ),
           ),
         ),
