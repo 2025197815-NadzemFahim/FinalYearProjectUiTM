@@ -19,6 +19,7 @@ import '../services/app_services.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/error_dialog.dart';
+import '../widgets/pressable.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/rounded_field.dart';
 import '../widgets/wave_header.dart';
@@ -309,17 +310,20 @@ class _SexToggle extends StatelessWidget {
         children: [
           for (final option in const ['Male', 'Female'])
             Expanded(
-              child: GestureDetector(
+              // Pressable: the side rises when pointed at, sinks in when pressed
+              // and gives a light "click" on a phone. The chosen side is the
+              // white pill with a shadow; the colour changes smoothly.
+              child: Pressable(
                 onTap: () => onChanged(option),
-                // AnimatedContainer animates the white highlight sliding across.
-                child: AnimatedContainer(
-                  duration: AppTheme.motion(context, AppTheme.fast),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: value == option ? AppColors.field : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusButton),
-                    boxShadow: value == option ? AppTheme.softShadow : null,
-                  ),
+                selected: value == option,
+                decoration: BoxDecoration(
+                  color: value == option ? AppColors.field : Colors.transparent,
+                ),
+                borderRadius: AppTheme.radiusButton,
+                shadows: value == option ? AppTheme.tileShadows : PressShadows.none,
+                pressScale: AppTheme.pressScaleSmall,
+                haptic: TapHaptic.selection,
+                child: Center(
                   child: Text(option,
                       style: AppFonts.body(
                           size: 15,

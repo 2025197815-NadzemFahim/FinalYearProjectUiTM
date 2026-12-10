@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import 'help_button.dart';
+import 'pressable.dart';
 
 /// The label above a box, with an optional (?) help button after it.
 ///
@@ -52,17 +53,30 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Container = a box you can size, colour, round and shadow.
-    return Container(
-      height: 56,                                   // box height (easy to tap)
-      alignment: Alignment.center,                  // centre the content inside
-      padding: const EdgeInsets.symmetric(horizontal: 12), // space inside the box
-      decoration: BoxDecoration(
-        color: AppColors.field,                     // box colour
-        borderRadius: BorderRadius.circular(AppTheme.radiusField), // corner roundness
-        boxShadow: AppTheme.softShadow,             // the soft shadow
+    // FocusLift: while you type in the box it rises a little and glows teal
+    // (it never shrinks, so the number you type stays still).
+    return FocusLift(
+      // AnimatedContainer = a box you can size, colour, round and shadow,
+      // that changes smoothly (here: the shadow becomes the glow).
+      builder: (context, focused) => AnimatedContainer(
+        duration: AppTheme.motion(context, AppTheme.hoverTime),
+        curve: AppTheme.hoverCurve,
+        height: 56,                                   // box height (easy to tap)
+        alignment: Alignment.center,                  // centre the content inside
+        padding: const EdgeInsets.symmetric(horizontal: 12), // space inside the box
+        decoration: BoxDecoration(
+          color: AppColors.field,                     // box colour
+          borderRadius: BorderRadius.circular(AppTheme.radiusField), // corner roundness
+          // the soft shadow, or the teal glow while typing
+          boxShadow: focused ? AppTheme.fieldFocusGlow : AppTheme.softShadow,
+        ),
+        // A teal edge while typing (drawn on top, so the text doesn't move)
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTheme.radiusField),
+          border: Border.all(color: focused ? AppColors.primary : Colors.transparent, width: 1.5),
+        ),
+        child: child,
       ),
-      child: child,
     );
   }
 }
@@ -187,6 +201,7 @@ class LabeledChoiceBox extends StatelessWidget {
                   .toList(),
               onChanged: (v) {
                 if (v != null) {
+                  HapticFeedback.selectionClick(); // a light "click" on a phone
                   onChanged(v);
                 }
               },

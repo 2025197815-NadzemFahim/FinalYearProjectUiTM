@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import 'help_button.dart';
+import 'pressable.dart';
 
 class YesNoTable extends StatelessWidget {
   const YesNoTable({
@@ -60,18 +61,50 @@ class YesNoTable extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(
-                  width: _answerColumnWidth,
-                  child: Radio<bool>(value: false),
-                ),
-                const SizedBox(
-                  width: _answerColumnWidth,
-                  child: Radio<bool>(value: true),
-                ),
+                _AnswerCell(question: question, value: false, answers: answers, onChanged: onChanged),
+                _AnswerCell(question: question, value: true, answers: answers, onChanged: onChanged),
               ],
             ),
           ),
       ],
+    );
+  }
+}
+
+/// One NO or YES cell. Pressable makes the whole 56-wide cell the tap area:
+/// it rises a little when pointed at, sinks in when pressed and gives a light
+/// "click" on a phone. The Radio inside only DRAWS the circle (IgnorePointer),
+/// so there is exactly one thing that reacts to the tap.
+class _AnswerCell extends StatelessWidget {
+  const _AnswerCell({
+    required this.question,
+    required this.value,
+    required this.answers,
+    required this.onChanged,
+  });
+
+  final String question;
+  final bool value; // false = the NO column, true = the YES column
+  final Map<String, bool> answers;
+  final void Function(String question, bool value) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: YesNoTable._answerColumnWidth,
+      // Semantics: a screen reader says e.g. "Yes, selected, button".
+      child: Semantics(
+        label: value ? 'Yes' : 'No',
+        child: Pressable(
+          onTap: () => onChanged(question, value),
+          selected: answers[question] == value,
+          borderRadius: AppTheme.radiusButton, // round
+          shadows: PressShadows.none,
+          pressScale: AppTheme.pressScaleSmall,
+          haptic: TapHaptic.selection,
+          child: IgnorePointer(child: Radio<bool>(value: value)),
+        ),
+      ),
     );
   }
 }

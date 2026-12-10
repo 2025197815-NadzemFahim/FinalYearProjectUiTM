@@ -141,7 +141,10 @@ mobile/lib/
 │   ├── settings_screen.dart          no mockup: account, password, About
 │   └── privacy_screen.dart           no mockup: what is saved and who can see it
 └── widgets/                          pieces used by more than one screen
+    ├── pressable.dart                Pressable: the touch feedback every tappable item uses (+ FocusLift for input boxes)
+    ├── float_in.dart                 FloatIn: the first cards fade in and drift up when a screen opens
     ├── primary_button.dart           the gradient pill button (LOG IN, Check, Deep Check…)
+    ├── secondary_button.dart         the white pill with a teal edge ("No, continue without it", "Try again")
     ├── rounded_field.dart            pill-shaped text field with icon (login/sign-up)
     ├── wave_header.dart              gradient waves (WaveHeader, BottomCornerWave)
     ├── app_back_button.dart          the ← arrow in a small white circle
@@ -446,11 +449,25 @@ Every colour, font, corner, shadow and animation time is in `theme/app_theme.dar
 | `AppFonts.body` / `heading` / `title` | Plus Jakarta Sans 400 / 700 / 800 | text / card titles / big titles; never below 14 |
 | `AppTheme.radiusCard` / `radiusField` / `radiusButton` | 22 / 16 / 28 | corners |
 | `AppTheme.fast` / `medium` / `slow` | 200 / 300 / 400 ms | arrows / cards and tabs / ring gauge |
+| `AppTheme.pressIn` / `pressRelease` / `hoverTime` | 100 / 220 / 180 ms | sinking in / springing back / rising (touch feedback) |
+| `AppTheme.pressCurve` / `releaseCurve` / `hoverCurve` | `easeOut` / `easeOutBack` / `easeOutCubic` | quick sink / ONE small overshoot / smooth rise |
+| `AppTheme.pressScaleSmall` / `pressScaleCard` | 0.96 / 0.98 | size while pressed: buttons and tiles / big cards |
+| `AppTheme.hoverLift` | 2.5 px | how far an item rises when pointed at or focused |
+| `AppTheme.cardShadows` / `buttonShadows` / `tileShadows` | 2 layers each, for rest / hover / pressed | the "floating" shadow (dark-text or teal tint, never black) |
+| `AppTheme.focusRingColor` / `focusRingWidth` | indigo / 2.5 | the ring shown when the Tab key reaches an item |
+| `AppTheme.pressTint` / `pressTintOnColour` | teal 6% / white 8% | the tint while held down (light items / coloured items) |
+| `AppTheme.fieldFocusLift` / `fieldFocusGlow` | 1.5 px / teal glow | input boxes while typing (they never shrink) |
+| `AppTheme.navPopScale` / `navPopTime` | 1.18 / 250 ms | the chosen tab's icon "pops" |
+| `AppTheme.entranceDrift` / `entranceTime` / `entranceStagger` / `entranceMaxItems` | 10 px / 280 ms / 50 ms / 3 | cards floating in when a screen opens (all done by 380 ms) |
 
 - **One background for every page.** `_GradientPages` (in the theme) puts the gradient behind
   each page when it opens, so the screens don't need to; `Scaffold`s are see-through.
 - **Reduced motion.** Animations use `AppTheme.motion(context, AppTheme.medium)`: zero when the
   phone asks for reduced motion (`MediaQuery.disableAnimationsOf`).
+- **Touch feedback.** Every tappable card, button and tile is wrapped in `Pressable`
+  (`widgets/pressable.dart`): it floats, rises when pointed at, sinks in when pressed and springs
+  back on release, and main buttons / choices give a light vibration on a phone. Things that
+  can't be tapped (text, the ring, the risk chip) never move. Change the feel in the table above.
 - **Readability.** Text is 14 or bigger with at least 4.5:1 contrast, and tap targets are at
   least 48 × 48 (buttons, drop-downs, the back arrow, the Male/Female toggle).
 
@@ -470,7 +487,7 @@ something" usually means "find the widget and change one of its parameters".
 | `Expanded` | Inside a Row/Column: "take the leftover space" (shared equally) | Two equal halves; push something to the far side | `TwoColumnGrid`, `_MenuRow` label |
 | `ListView` | A Column that scrolls | Whole pages | every screen |
 | `Stack` + `Positioned` | Widgets on top of each other | Badges, decorations behind content | camera badge, waves |
-| `Card` / `Material` + `InkWell` | Surface with a tap ripple | Tappable cards | `_ActionCard`, `_HistoryCard` |
+| `Pressable` (our own, uses `InkWell`) | Surface with a tap ripple that rises / sinks in | Anything tappable | `_ActionCard`, `_HistoryCard`, `PrimaryButton` |
 
 **Padding vs margin:** *padding* is space **inside** the box's border, *margin* is space
 **outside** it. `ExpandableCard` uses `margin: EdgeInsets.only(bottom: 12)` to separate cards.
@@ -645,8 +662,9 @@ make the **Reset Password** button red, using the heart banner's colours.
 this.gradient = AppTheme.primaryGradient,
 // 2. field
 final Gradient gradient;
-// 3. in build, in the DecoratedBox
-gradient: gradient,
+// 3. in build, in the Pressable (remove the word const before BoxDecoration,
+//    because gradient is now a variable)
+decoration: BoxDecoration(gradient: gradient),
 ```
 In `forgot_password_screen.dart`:
 ```dart
@@ -690,6 +708,21 @@ deepStroke(average: 4.9, threshold: 30,
 ```
 </details>
 
+### Exercise 9 · Make the touch feedback stronger or softer
+**File:** `theme/app_theme.dart` · **Class:** `AppTheme` (the TOUCH FEEDBACK part)
+**Do:** make buttons sink in further when pressed (to 92%) and rise higher when pointed at (5 px).
+**Observe:** in Chrome, point at and hold down the **Check** button and the Main screen cards:
+every button and tile changes, because they all use `Pressable`. Put the numbers back afterwards.
+<details><summary>Solution</summary>
+
+```dart
+static const double pressScaleSmall = 0.92;
+static const double hoverLift = 5;
+```
+Keep it calm: users are 21 to 85, and big movements look playful. Times stay short
+(`pressIn` 100 ms, `pressRelease` 220 ms).
+</details>
+
 ---
 
 ## 9. Final checklist: what is done and what is not
@@ -707,9 +740,12 @@ deepStroke(average: 4.9, threshold: 30,
 - [x] My Activity, Settings (change password, About) and Privacy & Security
 - [x] UI refresh, style B "Soft futuristic" (2026-12-01): Plus Jakarta Sans via `google_fonts`,
       gradient background and buttons, frosted cards, ring gauges; see `docs/ui_refresh_changes.md`
+- [x] Touch feedback (2026-12-01): every tappable item floats, rises when pointed at, sinks in
+      when pressed (`Pressable`); light vibration on main buttons and choices; off with reduced
+      motion; tested in `test/pressable_test.dart`
 
 **How it was checked (2026-11-11):**
-- `flutter analyze` reports no issues; `flutter test`: 75 tests pass.
+- `flutter analyze` reports no issues; `flutter test`: 83 tests pass (2026-12-01).
 - `flutter build web --release` against the Firebase emulators and the API (dev models), viewed at
   375 × 812 with a seeded account: Main (banner → guide), Profile, My Activity (2 saved results
   read from Firestore), Settings (About; Change password on the Auth emulator), Privacy &

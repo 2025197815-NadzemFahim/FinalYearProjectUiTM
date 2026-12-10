@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'pressable.dart';
 
 /// One row: grey circle icon, label, chevron. Plain data - MenuCard draws it.
 class MenuItem {
@@ -53,9 +54,13 @@ class _MenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    // Pressable: the row rises a little when pointed at and sinks in when
+    // pressed (widgets/pressable.dart). No shadow of its own: the card has one.
+    return Pressable(
       key: item.key,
       onTap: item.onTap,
+      borderRadius: AppTheme.radiusSmall,
+      shadows: PressShadows.none,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         // Row places its children left to right.

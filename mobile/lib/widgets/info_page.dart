@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'app_back_button.dart';
 import 'phone_width.dart';
+import 'pressable.dart';
 
 /// Back arrow, title, subtitle, then the [children] (usually InfoCards).
 class InfoPage extends StatelessWidget {
@@ -156,10 +157,13 @@ class InfoRow extends StatelessWidget {
       return row;
     }
 
-    // InkWell = the tap ripple. It needs a Material above it; the card is white.
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(8), child: row),
+    // Pressable: the row rises a little when pointed at and sinks in when
+    // pressed, with a ripple. No shadow of its own: the card already has one.
+    return Pressable(
+      onTap: onTap,
+      borderRadius: AppTheme.radiusSmall,
+      shadows: PressShadows.none,
+      child: row,
     );
   }
 }

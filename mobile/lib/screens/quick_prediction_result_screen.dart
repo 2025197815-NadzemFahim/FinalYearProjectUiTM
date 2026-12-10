@@ -24,6 +24,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/expandable_card.dart';
+import '../widgets/float_in.dart';
 import '../widgets/phone_width.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/risk_visuals.dart';
@@ -47,14 +48,19 @@ class QuickPredictionResultScreen extends StatelessWidget {
               const Align(alignment: Alignment.centerLeft, child: AppBackButton()),
               const SizedBox(height: 24),
               // One card per result. Only the first (highest risk) starts open.
+              // The cards float in one after another (widgets/float_in.dart).
               for (var i = 0; i < results.length; i++)
-                ExpandableCard(
-                  key: Key('quickResult-${results[i].disease.name}'),
-                  title: results[i].disease.label,
-                  leading: RiskRing(result: results[i]),           // the % in a ring
-                  badge: RiskChip(level: results[i].level),        // "High risk"
-                  initiallyExpanded: i == 0,
-                  child: _CardBody(services: services, result: results[i]),
+                FloatIn(
+                  group: 'quickResult',
+                  index: i,
+                  child: ExpandableCard(
+                    key: Key('quickResult-${results[i].disease.name}'),
+                    title: results[i].disease.label,
+                    leading: RiskRing(result: results[i]),           // the % in a ring
+                    badge: RiskChip(level: results[i].level),        // "High risk"
+                    initiallyExpanded: i == 0,
+                    child: _CardBody(services: services, result: results[i]),
+                  ),
                 ),
               const SizedBox(height: 8),
               Center(

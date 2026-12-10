@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'pressable.dart';
 
 class ExpandableCard extends StatefulWidget {
   const ExpandableCard({
@@ -45,35 +46,34 @@ class _ExpandableCardState extends State<ExpandableCard> {
 
   @override
   Widget build(BuildContext context) {
-    const radius = Radius.circular(AppTheme.radiusCard);
     return Container(
       margin: const EdgeInsets.only(bottom: 14), // space BELOW the card (outside it)
       decoration: AppTheme.cardDecoration(),     // frosted white card (theme)
       child: Column(
         children: [
-          // InkWell makes the header tappable and shows a ripple.
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: const BorderRadius.vertical(top: radius),
-              // setState changes the value AND redraws the card.
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 12, 16), // left, top, right, bottom
-                child: Row(
-                  children: [
-                    if (widget.leading != null) ...[widget.leading!, const SizedBox(width: 14)],
-                    // Expanded: the texts take all the space left of the arrow.
-                    Expanded(child: _titleBlock()),
-                    // The arrow points down when closed and turns up when open.
-                    AnimatedRotation(
-                      turns: _expanded ? 0.5 : 0,
-                      duration: AppTheme.motion(context, AppTheme.fast),
-                      child: const Icon(Icons.keyboard_arrow_down_rounded,
-                          size: 30, color: AppColors.hint),
-                    ),
-                  ],
-                ),
+          // Pressable makes the header tappable: it rises a little when pointed
+          // at, sinks in when pressed (with a ripple) and gives a light "click"
+          // on a phone. No shadow of its own: the card already has one.
+          Pressable(
+            // setState changes the value AND redraws the card.
+            onTap: () => setState(() => _expanded = !_expanded),
+            shadows: PressShadows.none,
+            haptic: TapHaptic.selection,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 12, 16), // left, top, right, bottom
+              child: Row(
+                children: [
+                  if (widget.leading != null) ...[widget.leading!, const SizedBox(width: 14)],
+                  // Expanded: the texts take all the space left of the arrow.
+                  Expanded(child: _titleBlock()),
+                  // The arrow points down when closed and turns up when open.
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: AppTheme.motion(context, AppTheme.fast),
+                    child: const Icon(Icons.keyboard_arrow_down_rounded,
+                        size: 30, color: AppColors.hint),
+                  ),
+                ],
               ),
             ),
           ),
