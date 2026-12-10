@@ -336,7 +336,9 @@ void main() {
     await scrollAndTap(tester, find.byKey(const Key('deepCheckSubmit')));
     expect(find.byKey(const Key('deepPercent')), findsOneWidget);
     expect(find.text('80%'), findsOneWidget);
-    expect(find.textContaining('not a diagnosis'), findsOneWidget);
+    // The disclaimer. (A new result now uses the API's wording, "not a medical
+    // diagnosis"; both wordings start with "This is a screening estimate".)
+    expect(find.textContaining('This is a screening estimate'), findsOneWidget);
 
     // History tab now lists the new result at the top, under "Today"
     await tester.tap(find.text('History').last);
