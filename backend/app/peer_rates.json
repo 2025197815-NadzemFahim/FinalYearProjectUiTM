@@ -1,0 +1,218 @@
+{
+ "source": "BRFSS 2015 (253,680 answers), diabetes_012_health_indicators_BRFSS2015.csv",
+ "everyone": {
+  "diabetes": 15.8,
+  "heart_disease": 9.4,
+  "stroke": 4.1
+ },
+ "groups": {
+  "female|1": {
+   "sex": "female",
+   "age_group": "18-24",
+   "people": 2745,
+   "diabetes": 2.2,
+   "heart_disease": 0.4,
+   "stroke": 0.3
+  },
+  "female|2": {
+   "sex": "female",
+   "age_group": "25-29",
+   "people": 3991,
+   "diabetes": 3.2,
+   "heart_disease": 0.7,
+   "stroke": 0.6
+  },
+  "female|3": {
+   "sex": "female",
+   "age_group": "30-34",
+   "people": 6062,
+   "diabetes": 4.0,
+   "heart_disease": 1.2,
+   "stroke": 0.9
+  },
+  "female|4": {
+   "sex": "female",
+   "age_group": "35-39",
+   "people": 7725,
+   "diabetes": 5.8,
+   "heart_disease": 1.4,
+   "stroke": 1.1
+  },
+  "female|5": {
+   "sex": "female",
+   "age_group": "40-44",
+   "people": 9136,
+   "diabetes": 7.4,
+   "heart_disease": 1.8,
+   "stroke": 1.7
+  },
+  "female|6": {
+   "sex": "female",
+   "age_group": "45-49",
+   "people": 10928,
+   "diabetes": 9.9,
+   "heart_disease": 3.1,
+   "stroke": 2.0
+  },
+  "female|7": {
+   "sex": "female",
+   "age_group": "50-54",
+   "people": 14805,
+   "diabetes": 12.7,
+   "heart_disease": 4.5,
+   "stroke": 2.9
+  },
+  "female|8": {
+   "sex": "female",
+   "age_group": "55-59",
+   "people": 17469,
+   "diabetes": 14.8,
+   "heart_disease": 5.6,
+   "stroke": 3.7
+  },
+  "female|9": {
+   "sex": "female",
+   "age_group": "60-64",
+   "people": 18271,
+   "diabetes": 18.4,
+   "heart_disease": 7.3,
+   "stroke": 4.0
+  },
+  "female|10": {
+   "sex": "female",
+   "age_group": "65-69",
+   "people": 17743,
+   "diabetes": 20.4,
+   "heart_disease": 8.7,
+   "stroke": 4.6
+  },
+  "female|11": {
+   "sex": "female",
+   "age_group": "70-74",
+   "people": 13159,
+   "diabetes": 21.9,
+   "heart_disease": 11.9,
+   "stroke": 6.3
+  },
+  "female|12": {
+   "sex": "female",
+   "age_group": "75-79",
+   "people": 9418,
+   "diabetes": 22.0,
+   "heart_disease": 14.3,
+   "stroke": 7.6
+  },
+  "female|13": {
+   "sex": "female",
+   "age_group": "80 and over",
+   "people": 10522,
+   "diabetes": 19.0,
+   "heart_disease": 19.6,
+   "stroke": 9.5
+  },
+  "male|1": {
+   "sex": "male",
+   "age_group": "18-24",
+   "people": 2955,
+   "diabetes": 1.3,
+   "heart_disease": 0.6,
+   "stroke": 0.4
+  },
+  "male|2": {
+   "sex": "male",
+   "age_group": "25-29",
+   "people": 3607,
+   "diabetes": 1.9,
+   "heart_disease": 0.7,
+   "stroke": 0.2
+  },
+  "male|3": {
+   "sex": "male",
+   "age_group": "30-34",
+   "people": 5061,
+   "diabetes": 2.8,
+   "heart_disease": 1.1,
+   "stroke": 0.5
+  },
+  "male|4": {
+   "sex": "male",
+   "age_group": "35-39",
+   "people": 6098,
+   "diabetes": 5.3,
+   "heart_disease": 1.4,
+   "stroke": 0.9
+  },
+  "male|5": {
+   "sex": "male",
+   "age_group": "40-44",
+   "people": 7021,
+   "diabetes": 7.7,
+   "heart_disease": 2.7,
+   "stroke": 1.1
+  },
+  "male|6": {
+   "sex": "male",
+   "age_group": "45-49",
+   "people": 8891,
+   "diabetes": 10.9,
+   "heart_disease": 4.2,
+   "stroke": 1.7
+  },
+  "male|7": {
+   "sex": "male",
+   "age_group": "50-54",
+   "people": 11509,
+   "diabetes": 14.2,
+   "heart_disease": 6.7,
+   "stroke": 2.6
+  },
+  "male|8": {
+   "sex": "male",
+   "age_group": "55-59",
+   "people": 13363,
+   "diabetes": 16.7,
+   "heart_disease": 9.5,
+   "stroke": 3.3
+  },
+  "male|9": {
+   "sex": "male",
+   "age_group": "60-64",
+   "people": 14973,
+   "diabetes": 20.6,
+   "heart_disease": 13.5,
+   "stroke": 4.6
+  },
+  "male|10": {
+   "sex": "male",
+   "age_group": "65-69",
+   "people": 14451,
+   "diabetes": 25.1,
+   "heart_disease": 18.4,
+   "stroke": 5.6
+  },
+  "male|11": {
+   "sex": "male",
+   "age_group": "70-74",
+   "people": 10374,
+   "diabetes": 27.6,
+   "heart_disease": 23.0,
+   "stroke": 7.0
+  },
+  "male|12": {
+   "sex": "male",
+   "age_group": "75-79",
+   "people": 6562,
+   "diabetes": 27.0,
+   "heart_disease": 26.6,
+   "stroke": 8.8
+  },
+  "male|13": {
+   "sex": "male",
+   "age_group": "80 and over",
+   "people": 6841,
+   "diabetes": 24.4,
+   "heart_disease": 30.7,
+   "stroke": 10.8
+  }
+ }
+}

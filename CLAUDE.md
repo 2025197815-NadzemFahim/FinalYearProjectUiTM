@@ -38,7 +38,9 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - `ml/stacking.py` the ensemble; `ml/evaluate.py` metrics; `ml/train.py` training CLI
 - `ml/models/`, `ml/reports/` saved models and metrics JSON (gitignored)
 - `backend/app/` FastAPI app (`main.py`, `schemas.py`, `conversion.py`, `db.py` = all Firestore access,
-  `auth.py` = ID-token verification); `backend/db_tool.py` DB CLI; tests in `backend/tests/`
+  `auth.py` = ID-token verification; `risk_factors.py` + `explain.py` + `peers.py` = risk factors,
+  what-if notes and same-age comparison, see `docs/explanations.md`); `backend/db_tool.py` DB CLI;
+  `backend/build_peer_rates.py` makes `app/peer_rates.json`; tests in `backend/tests/`
 - `firebase/` emulator config, `firestore.rules`, `firestore.indexes.json`; local data in
   `firebase/emulator-data/` (gitignored)
 - `mobile/` Flutter app (project `chronic_disease_app`). All 10 Section 3.5.4 interfaces built;
