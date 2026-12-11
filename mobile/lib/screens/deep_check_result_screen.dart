@@ -5,6 +5,8 @@
 //              (   80%   )               <- ring gauge in the risk colour (UI refresh:
 //               '-------'                   replaces Figure 3.22's circle with a tick)
 //              [ High risk ]             <- the risk word, for colour-blind users
+//   | /!\ Please see a doctor about    |   <- only when Typical Angina was chosen
+//   |     your chest pain ... 999      |      (safety note, Section 4.6.5)
 //   | Heart Disease                    ^ |
 //   |  The model estimates ...           |   <- the risk paragraph
 //   |  Risk factors: 5 of 8  [..] [..]   |   <- new results only (SV, Dec 2026)
@@ -96,6 +98,11 @@ class DeepCheckResultScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: AppFonts.body(size: 14, color: AppColors.hint),
                 ),
+              // ---- typical angina: "see a doctor", whatever the % and colour
+              if (result.typicalAngina) ...[
+                const SizedBox(height: 12),
+                const _TypicalAnginaCard(),
+              ],
               const SizedBox(height: 18),
               ExpandableCard(
                 title: result.disease.label,
@@ -163,6 +170,47 @@ class _ResultParts extends StatelessWidget {
             key: const Key('deepDisclaimer'),
             style: AppFonts.body(size: 14, color: AppColors.hint)),
       ],
+    );
+  }
+}
+
+/// The "see a doctor" card for typical angina (Section 4.6.5). The heart models
+/// learned to give this chest pain a LOW risk, so the card is shown even when
+/// the result is green. Light red with a red border and icon, like an alert.
+class _TypicalAnginaCard extends StatelessWidget {
+  const _TypicalAnginaCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('typicalAnginaNote'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.errorCard,
+        border: Border.all(color: AppColors.riskHigh, width: 1.5),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.warning_amber_rounded, color: AppColors.riskHigh, size: 28),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(RiskResult.typicalAnginaTitle, style: AppFonts.heading(size: 16)),
+                const SizedBox(height: 6),
+                Text(RiskResult.typicalAnginaNote, style: AppFonts.body(size: 14)),
+                const SizedBox(height: 8),
+                // The emergency line in bold red, so it stands out
+                Text(RiskResult.typicalAnginaEmergency,
+                    style: AppFonts.body(size: 14, weight: FontWeight.w700, color: AppColors.riskHigh)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

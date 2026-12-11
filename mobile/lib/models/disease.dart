@@ -150,6 +150,7 @@ class RiskResult {
     required this.percent,
     this.explanation,
     this.withoutStressTest = false,
+    this.typicalAngina = false,
     this.quick = false,
     this.riskFactors = const [],
     this.riskFactorTotal = 0,
@@ -161,6 +162,8 @@ class RiskResult {
   final double percent;         // 0-100; the API gives one decimal (e.g. 70.4, 0.2)
   final String? explanation;    // deep checks: the API's notes + disclaimer
   final bool withoutStressTest; // heart only: made by the reduced model (7 readings)
+  final bool typicalAngina;     // heart only: the user chose Typical Angina as the chest pain
+                                // type (safety note, Section 4.6.5)
   final bool quick;             // true = Quick Prediction, false = Deep Check (and History)
 
   // ---- added for the SV's feedback (December 2026). All optional: older
@@ -173,6 +176,28 @@ class RiskResult {
   /// The small note shown for a heart check without a stress test.
   static const noStressTestNote =
       'Check without a stress test: uses 7 readings, slightly less precise.';
+
+  // ---- Typical angina safety note (Section 4.6.5). In the outside test (303
+  // patients in Iran) most people with typical angina had heart disease, but
+  // the heart models gave them a LOW %, because in the UCI training data this
+  // chest pain was often not heart disease. So the app adds a "see a doctor"
+  // note instead of changing the %. The definition and the 999 line use the
+  // same words as the chest pain guide (assets/tutorials.json).
+
+  /// The value the form sends as "chest_pain_type" for Typical Angina. The form
+  /// (deep_check_form.dart) and the prediction service both use this constant.
+  static const typicalAnginaValue = 'typical angina';
+
+  static const typicalAnginaTitle = 'Please see a doctor about your chest pain';
+  static const typicalAnginaNote =
+      'You chose typical angina: pressure or tightness in the chest that comes with effort '
+      'or stress and goes away with rest. This is a common sign of narrowed heart arteries, '
+      'so please have it checked by a doctor, whatever the percentage above says. The model '
+      'learned from hospital records in which this kind of chest pain was often given a '
+      'lower risk, so for you the percentage may be too low.';
+  static const typicalAnginaEmergency =
+      'Severe chest pain, or pain with sweating or shortness of breath, is an emergency. '
+      'Call 999 at once.';
 
   /// Which of the 7 models made this result (it decides the colour cut-offs).
   RiskCheck get check {
