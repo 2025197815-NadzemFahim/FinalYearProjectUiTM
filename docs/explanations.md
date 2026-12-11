@@ -21,7 +21,7 @@ things were added around it, all in the backend, with the app showing them.
 For every risk factor that can change, the model is run again with **only that reading** at a
 healthy value. Everything else stays the same. The difference between the two estimates is how
 much that reading raises *this* person's risk, as the model sees it (a counterfactual explanation,
-Wachter et al., 2017). All the rows go to the model in one `predict_proba` call. Row 0 is the
+Wachter et al., 2018). All the rows go to the model in one `predict_proba` call. Row 0 is the
 person's own readings, so the % shown is exactly the same as before. `test_api.py` checks this.
 
 - A what-if sentence is shown only when the healthy value **lowers** the estimate. For some

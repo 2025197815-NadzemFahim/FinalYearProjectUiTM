@@ -3,7 +3,7 @@
 For every risk factor that can change (backend/app/risk_factors.py), the model is run
 again with only that reading set to a healthy value. The difference between the two
 estimates shows how much that reading raises this person's risk, in the model's own
-view. This is a counterfactual ("what if") explanation (Wachter et al., 2017). All the
+view. This is a counterfactual ("what if") explanation (Wachter et al., 2018). All the
 rows go to the model together, so a check still needs only one model call.
 
 Example: blood pressure 150 -> 77.3%; the same readings with blood pressure 120 -> 61.2%.
