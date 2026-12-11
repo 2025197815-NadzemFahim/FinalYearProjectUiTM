@@ -45,9 +45,14 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // ---------------------------------------------------------------- actions
+  /// The Log in button (and the Enter key in the password field).
   Future<void> _submit() async {
-    if (_loading) return;                              // ignore double taps
-    if (!_formKey.currentState!.validate()) return;    // shows the red field errors
+    if (_loading) {                                    // ignore double taps
+      return;
+    }
+    if (!_formKey.currentState!.validate()) {          // shows the red field errors
+      return;
+    }
     FocusScope.of(context).unfocus();                  // close the keyboard
 
     setState(() => _loading = true);                   // setState = "change and redraw"
@@ -59,9 +64,13 @@ class _LoginScreenState extends State<LoginScreen> {
     } on AuthFailure catch (e) {
       error = e.message;
     }
-    if (!mounted) return;                    // screen already gone (successful login)
+    if (!mounted) {                          // screen already gone (successful login)
+      return;
+    }
     setState(() => _loading = false);        // stop the spinner BEFORE the popup
-    if (error != null) await showErrorDialog(context, 'Login failed', error);
+    if (error != null) {
+      await showErrorDialog(context, 'Login failed', error);
+    }
   }
 
   // Navigator.push opens a new screen ON TOP of this one (back arrow returns).
@@ -184,9 +193,13 @@ final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 /// Validator for email fields. Returns an error message, or null if OK.
 String? validateEmail(String? value) {
-  final v = value?.trim() ?? '';
-  if (v.isEmpty) return 'Please enter your email.';
-  if (!_emailPattern.hasMatch(v)) return 'Please enter a valid email.';
+  final v = value?.trim() ?? ''; // nothing typed counts as ''
+  if (v.isEmpty) {
+    return 'Please enter your email.';
+  }
+  if (!_emailPattern.hasMatch(v)) {
+    return 'Please enter a valid email.';
+  }
   return null;
 }
 

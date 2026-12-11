@@ -1,7 +1,7 @@
 // The shared layout of My details, Medical history and the Lifestyle check:
 //
 //   <-
-//   My details                 <- serif title
+//   My details                 <- bold title
 //   Asked once, used in...     <- grey subtitle
 //   [questions...]
 //        [ Save ]
@@ -41,10 +41,10 @@ class DetailsPage extends StatelessWidget {
   /// Call when Save finds missing answers. The red messages may be off-screen
   /// (e.g. date of birth at the top while you're at the Save button), so say so here.
   static void showMissing(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-          content: Text('Some answers are missing. They are marked in red above.')));
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar(); // an older message goes away first
+    messenger.showSnackBar(const SnackBar(
+        content: Text('Some answers are missing. They are marked in red above.')));
   }
 
   /// Runs [save] (one of the ProfileService save functions). Returns true when it
@@ -55,7 +55,10 @@ class DetailsPage extends StatelessWidget {
       await save();
       return true;
     } on ProfileFailure catch (e) {
-      if (context.mounted) await showErrorDialog(context, 'Could not save', e.message);
+      // Only if the screen is still open ("mounted")
+      if (context.mounted) {
+        await showErrorDialog(context, 'Could not save', e.message);
+      }
       return false;
     }
   }
@@ -71,9 +74,9 @@ class DetailsPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
               children: [
                 const Align(alignment: Alignment.centerLeft, child: AppBackButton()),
-                Text(title, style: AppFonts.serif(size: 30)),
+                Text(title, style: AppFonts.heading(size: 30)),
                 const SizedBox(height: 4),
-                Text(subtitle, style: AppFonts.body(size: 13, color: AppColors.hint)),
+                Text(subtitle, style: AppFonts.body(size: 14, color: AppColors.hint)),
                 const SizedBox(height: 24),
                 ...children,
                 const SizedBox(height: 12),

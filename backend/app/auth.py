@@ -15,17 +15,25 @@ from firebase_admin import auth
 
 from backend.app import db
 
+# Reads the "Authorization: Bearer <token>" header; auto_error=False means a
+# missing header is allowed (each endpoint decides if sign-in is needed)
 _bearer = HTTPBearer(auto_error=False, description="Firebase ID token")
 
 
 def optional_uid(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str | None:
     """uid of the signed-in user, or None if no token was sent (anonymous use)."""
+    # No token: an anonymous user
     if creds is None:
         return None
+
+    # A token was sent, but this server has no Firebase connection to check it
     if not db.enabled():
         raise HTTPException(503, "Database/auth is not configured on this server.")
+
+    # Ask Firebase to check the token; the uid inside it is the user's id
     try:
-        return auth.verify_id_token(creds.credentials)["uid"]
+        decoded = auth.verify_id_token(creds.credentials)
+        return decoded["uid"]
     except Exception as exc:          # expired, malformed, wrong project, revoked...
         raise HTTPException(401, f"Invalid or expired token: {type(exc).__name__}")
 

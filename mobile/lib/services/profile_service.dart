@@ -44,7 +44,10 @@ class ProfileService {
   ProfileService({FirebaseFirestore? db, UserDetails? initial, String? ownerUid})
       : _db = db,
         _uid = ownerUid {
-    if (initial != null) details.value = initial;
+    // Start with these details, if any were given
+    if (initial != null) {
+      details.value = initial;
+    }
   }
 
   /// How long a read or save may wait for the database before we stop waiting.
@@ -83,31 +86,44 @@ class ProfileService {
   /// "Try again" on Main, after a failed load.
   void reload() {
     final uid = _uid;
-    if (uid != null) _lastLoad = load(uid);
+    if (uid != null) {
+      _lastLoad = load(uid);
+    }
   }
 
   /// Read users/{uid} into [details]. Never throws: a problem goes to [loadError].
   Future<void> load(String uid) async {
     final db = _db;
-    if (db == null) return; // no database: keep what is in memory
+    if (db == null) {
+      return; // no database: keep what is in memory
+    }
 
     final savesBefore = _saves;
     loading.value = true;
     loadError.value = null;
 
     try {
-      final snapshot = await db.collection('users').doc(uid).get().timeout(timeout);
+      final userDoc = db.collection('users').doc(uid);
+      final snapshot = await userDoc.get().timeout(timeout);
 
       // While we waited, did someone else log in, or did the user save something?
       // Then this answer is out of date: drop it.
-      if (uid != _uid || _saves != savesBefore) return;
+      if (uid != _uid || _saves != savesBefore) {
+        return;
+      }
 
+      // No document yet = nothing saved yet
       final doc = snapshot.data();
       details.value = doc == null ? const UserDetails() : FirestoreMaps.fromUserDoc(doc);
     } catch (e) {
-      if (uid == _uid) loadError.value = 'Your saved details could not be loaded. ${_reason(e)}';
+      if (uid == _uid) {
+        loadError.value = 'Your saved details could not be loaded. ${_reason(e)}';
+      }
     } finally {
-      if (uid == _uid) loading.value = false;
+      // Finished (with or without an error), unless someone else logged in meanwhile
+      if (uid == _uid) {
+        loading.value = false;
+      }
     }
   }
 
@@ -140,16 +156,19 @@ class ProfileService {
     ));
   }
 
+  /// My details: save, then show the new answers.
   Future<void> saveProfile(UserProfile profile) async {
     await _write(_uid, {'profile': FirestoreMaps.toMyDetails(profile)});
     _changed(details.value.copyWith(profile: profile));
   }
 
+  /// Medical history: save, then show the new answers.
   Future<void> saveHistory(MedicalHistory history) async {
     await _write(_uid, {'history': FirestoreMaps.toMedicalHistory(history)});
     _changed(details.value.copyWith(history: history));
   }
 
+  /// Lifestyle check: save, then show the new answers.
   Future<void> saveLifestyle(LifestyleAnswers lifestyle) async {
     await _write(_uid, {'lifestyle': FirestoreMaps.toLifestyle(lifestyle)});
     _changed(details.value.copyWith(lifestyle: lifestyle));
@@ -160,14 +179,15 @@ class ProfileService {
   /// background and a failure is only logged.
   Future<void> saveLastWeight(double kg) async {
     _changed(details.value.copyWith(lastWeightKg: kg));
-    unawaited(
-      _write(_uid, {'lastWeightKg': kg})
-          .catchError((Object e) => debugPrint('Last weight not saved: $e')),
-    );
+
+    // Start the save without waiting for it; if it fails, only log it
+    final saving = _write(_uid, {'lastWeightKg': kg});
+    unawaited(saving.catchError((Object e) => debugPrint('Last weight not saved: $e')));
   }
 
   // ------------------------------------------------------------------ helpers
 
+  /// Show [next] on every screen, and count it as a save (see [load]).
   void _changed(UserDetails next) {
     _saves++;
     details.value = next;
@@ -183,14 +203,22 @@ class ProfileService {
   /// later without a signed-in user would be refused.
   Future<void> _write(String? uid, Map<String, Object> fields, {bool create = false}) async {
     final db = _db;
-    if (db == null) return; // no database (tests): memory only
-    if (uid == null) throw const ProfileFailure('You are not signed in.');
+    if (db == null) {
+      return; // no database (tests): memory only
+    }
+    if (uid == null) {
+      throw const ProfileFailure('You are not signed in.');
+    }
 
     final doc = db.collection('users').doc(uid);
     try {
-      await (create ? doc.set(fields) : doc.update(fields)).timeout(timeout);
+      // set = make the whole document; update = change only these fields
+      final writing = create ? doc.set(fields) : doc.update(fields);
+      await writing.timeout(timeout);
     } on TimeoutException catch (e) {
-      if (create) throw ProfileFailure(_reason(e));
+      if (create) {
+        throw ProfileFailure(_reason(e));
+      }
       debugPrint('No answer from the database yet; Firestore will send the change later.');
     } on FirebaseException catch (e) {
       throw ProfileFailure(_reason(e));

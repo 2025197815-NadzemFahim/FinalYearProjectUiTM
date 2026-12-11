@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import 'help_button.dart';
+import 'pressable.dart';
 
 /// The label above a box, with an optional (?) help button after it.
 ///
@@ -52,17 +53,30 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Container = a box you can size, colour, round and shadow.
-    return Container(
-      height: 52,                                   // box height
-      alignment: Alignment.center,                  // centre the content inside
-      padding: const EdgeInsets.symmetric(horizontal: 12), // space inside the box
-      decoration: BoxDecoration(
-        color: Colors.white,                        // box colour
-        borderRadius: BorderRadius.circular(18),    // corner roundness
-        boxShadow: AppTheme.softShadow,             // the soft shadow
+    // FocusLift: while you type in the box it rises a little and glows teal
+    // (it never shrinks, so the number you type stays still).
+    return FocusLift(
+      // AnimatedContainer = a box you can size, colour, round and shadow,
+      // that changes smoothly (here: the shadow becomes the glow).
+      builder: (context, focused) => AnimatedContainer(
+        duration: AppTheme.motion(context, AppTheme.hoverTime),
+        curve: AppTheme.hoverCurve,
+        height: 56,                                   // box height (easy to tap)
+        alignment: Alignment.center,                  // centre the content inside
+        padding: const EdgeInsets.symmetric(horizontal: 12), // space inside the box
+        decoration: BoxDecoration(
+          color: AppColors.field,                     // box colour
+          borderRadius: BorderRadius.circular(AppTheme.radiusField), // corner roundness
+          // the soft shadow, or the teal glow while typing
+          boxShadow: focused ? AppTheme.fieldFocusGlow : AppTheme.softShadow,
+        ),
+        // A teal edge while typing (drawn on top, so the text doesn't move)
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTheme.radiusField),
+          border: Border.all(color: focused ? AppColors.primary : Colors.transparent, width: 1.5),
+        ),
+        child: child,
       ),
-      child: child,
     );
   }
 }
@@ -93,15 +107,34 @@ class LabeledNumberBox extends StatelessWidget {
 
   /// Empty, not a number, or outside min-max -> an error message under the box.
   String? _validate(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Required';
-    final n = num.tryParse(v);
-    if (n == null) return 'Not a number';
-    if ((min != null && n < min!) || (max != null && n > max!)) return '$min-$max';
-    return null;
+    if (v == null || v.trim().isEmpty) {
+      return 'Required';
+    }
+
+    final n = num.tryParse(v); // null when the text is not a number
+    if (n == null) {
+      return 'Not a number';
+    }
+
+    final tooLow = min != null && n < min!;
+    final tooHigh = max != null && n > max!;
+    if (tooLow || tooHigh) {
+      return '$min-$max';
+    }
+    return null; // null = no error
   }
 
   @override
   Widget build(BuildContext context) {
+    // Which characters may be typed: digits, a leading minus if the range goes
+    // below 0, and one dot with more digits if decimals are allowed.
+    // r'...' = raw string: \d stays \d.
+    final allowsNegative = min != null && min! < 0;
+    final minusPart = allowsNegative ? '-?' : '';
+    const digitsPart = r'\d*';
+    final decimalPart = decimal ? r'\.?\d*' : '';
+    final allowedText = RegExp('^$minusPart$digitsPart$decimalPart');
+
     // Column stacks its children top to bottom: label, gap, box.
     return Column(
       children: [
@@ -113,15 +146,10 @@ class LabeledNumberBox extends StatelessWidget {
             readOnly: readOnly,
             onChanged: onChanged,
             textAlign: TextAlign.center,
-            style: AppFonts.body(size: 15),
-            keyboardType: TextInputType.numberWithOptions(
-                decimal: decimal, signed: min != null && min! < 0),
-            // Only allow digits (and one dot if decimal, a leading minus if the
-            // range goes below 0) to be typed. r'...' = raw string: \d stays \d.
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(
-                  '^${min != null && min! < 0 ? '-?' : ''}' r'\d*' '${decimal ? r'\.?\d*' : ''}')),
-            ],
+            style: AppFonts.body(size: 16, weight: FontWeight.w600),
+            keyboardType: TextInputType.numberWithOptions(decimal: decimal, signed: allowsNegative),
+            // Only the characters in allowedText can be typed
+            inputFormatters: [FilteringTextInputFormatter.allow(allowedText)],
             // Empty or out of range -> error message when the form is submitted.
             validator: _validate,
             decoration: InputDecoration(
@@ -129,7 +157,7 @@ class LabeledNumberBox extends StatelessWidget {
               isDense: true,
               suffixText: suffix,
               suffixStyle: AppFonts.body(size: 15),
-              errorStyle: const TextStyle(height: 0.8, fontSize: 11),
+              errorStyle: const TextStyle(height: 0.8, fontSize: 12, color: AppColors.error),
             ),
           ),
         ),
@@ -172,7 +200,10 @@ class LabeledChoiceBox extends StatelessWidget {
                   .map((o) => DropdownMenuItem(value: o, alignment: Alignment.center, child: Text(o)))
                   .toList(),
               onChanged: (v) {
-                if (v != null) onChanged(v);
+                if (v != null) {
+                  HapticFeedback.selectionClick(); // a light "click" on a phone
+                  onChanged(v);
+                }
               },
             ),
           ),
@@ -194,6 +225,7 @@ class TwoColumnGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[];
+    // Two children at a time: children[i] on the left, children[i + 1] on the right
     for (var i = 0; i < children.length; i += 2) {
       final right = i + 1 < children.length ? children[i + 1] : const SizedBox.shrink();
       rows.add(Row(
@@ -205,7 +237,10 @@ class TwoColumnGrid extends StatelessWidget {
           Expanded(child: right),
         ],
       ));
-      if (i + 2 < children.length) rows.add(SizedBox(height: rowGap));
+      // A gap below every row except the last
+      if (i + 2 < children.length) {
+        rows.add(SizedBox(height: rowGap));
+      }
     }
     return Column(children: rows);
   }

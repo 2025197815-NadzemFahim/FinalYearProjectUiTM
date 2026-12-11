@@ -20,7 +20,9 @@ Future<bool> ensureDetailsComplete(BuildContext context, AppServices services) a
   // Right after login the saved details may still be on their way from the
   // database. Wait for them, so we never ask for answers the user already gave.
   await profile.ready;
-  if (!context.mounted) return false;
+  if (!context.mounted) {
+    return false;
+  }
 
   // Could not read them (e.g. offline)? Don't ask everything again: say why.
   final loadError = profile.loadError.value;
@@ -29,7 +31,10 @@ Future<bool> ensureDetailsComplete(BuildContext context, AppServices services) a
     return false;
   }
 
-  if (profile.details.value.isComplete) return true;
+  // Everything answered already: nothing to ask
+  if (profile.details.value.isComplete) {
+    return true;
+  }
 
   // Age and sex are asked ONLY at Create Account (decision 2026-11-04), so the
   // app can't ask for them here. Accounts made before details were saved to the
@@ -66,18 +71,31 @@ Future<bool> ensureDetailsComplete(BuildContext context, AppServices services) a
       ],
     ),
   );
-  if (start != true || !context.mounted) return false;
+  // "Not now", or the screen closed meanwhile
+  if (start != true || !context.mounted) {
+    return false;
+  }
 
   // Each step opens only if that part is missing; stop if the user backs out.
+  // A step is (is this part answered?, the screen that asks it). Both are small
+  // functions, so they are checked / built only when the step is reached.
   final steps = <(bool Function(), Widget Function())>[
     (() => profile.details.value.profile.detailsComplete, () => MyDetailsScreen(services: services)),
     (() => profile.details.value.history.isComplete, () => MedicalHistoryScreen(services: services)),
     (() => profile.details.value.lifestyle.isComplete, () => LifestyleCheckScreen(services: services)),
   ];
   for (final (isDone, screen) in steps) {
-    if (isDone()) continue;
-    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => screen()));
-    if (saved != true || !context.mounted) return false;
+    // Already answered: go on to the next step
+    if (isDone()) {
+      continue;
+    }
+
+    // Open the screen; it closes with true after a successful Save
+    final route = MaterialPageRoute<bool>(builder: (_) => screen());
+    final saved = await Navigator.of(context).push<bool>(route);
+    if (saved != true || !context.mounted) {
+      return false;
+    }
   }
   return profile.details.value.isComplete;
 }

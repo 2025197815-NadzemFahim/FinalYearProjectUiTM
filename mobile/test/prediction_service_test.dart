@@ -15,6 +15,7 @@ ApiPredictionService serviceWith(Future<http.Response> Function(http.Request) ha
     ApiPredictionService(
         baseUrl: 'http://api.test', idToken: () async => token, client: MockClient(handler));
 
+/// The fake server's answer: [body] as JSON, with status 200 unless another is given.
 http.Response json(Object body, [int status = 200]) =>
     http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
 
@@ -67,17 +68,32 @@ void main() {
     expect(sent.headers.containsKey('Authorization'), isFalse);
   });
 
-  test('heart without stress-test readings: clear message, nothing sent', () async {
-    var calls = 0;
+  test('heart without stress-test readings: sent to the reduced model, marked as such', () async {
+    late http.Request sent;
     final s = serviceWith((req) async {
-      calls++;
-      return json({});
+      sent = req;
+      return json({'disease': 'heart', 'risk_percent': 41.2,
+          'explanation': ['Resting blood pressure is in the hypertensive range (>= 140 mmHg).'],
+          'disclaimer': 'd', 'result_id': 'r2'});
     });
-    await expectLater(
-        s.deepCheck(Disease.heart, {'resting_bp': 146}),
-        throwsA(isA<PredictionFailure>()
-            .having((e) => e.message, 'message', contains('without a stress test'))));
-    expect(calls, 0);
+    final r = await s.deepCheck(Disease.heart, {'resting_bp': 146});
+    expect(sent.url.path, '/predict/deep/heart-reduced');
+    expect(sent.headers['Authorization'], 'Bearer tok123'); // still saved to History
+    expect(jsonDecode(sent.body), {'resting_bp': 146});
+    expect(r.percentText, '41.2');
+    expect(r.withoutStressTest, isTrue);
+    expect(r.explanation, contains('• Resting blood pressure'));
+  });
+
+  test('heart WITH stress-test readings: full model, not marked', () async {
+    late http.Request sent;
+    final s = serviceWith((req) async {
+      sent = req;
+      return json({'risk_percent': 60.0, 'explanation': [], 'disclaimer': 'd'});
+    });
+    final r = await s.deepCheck(Disease.heart, {'max_heart_rate': 150});
+    expect(sent.url.path, '/predict/deep/heart');
+    expect(r.withoutStressTest, isFalse);
   });
 
   test('a reading the API rejects (422) names the field', () async {
@@ -105,5 +121,67 @@ void main() {
         s.quickPredict({}),
         throwsA(isA<PredictionFailure>()
             .having((e) => e.message, 'message', contains('not trained yet'))));
+  });
+
+  // ---------------------------------------- new fields (SV feedback, Dec 2026)
+  test('quick: reads risk factors, the notes and the same-age rate', () async {
+    final s = serviceWith((req) async => json({'results': [
+          {'disease': 'diabetes', 'risk_percent': 37.8,
+           'risk_factors': {'total': 7, 'present': [
+             {'id': 'bmi', 'label': 'BMI 30.4', 'risk_if_healthy': 21.8},
+             {'id': 'high_chol', 'label': 'High cholesterol', 'risk_if_healthy': 23.8},
+             {'id': 'age', 'label': 'Age 52', 'risk_if_healthy': null},
+             {'id': 'smoking', 'label': 'Smoking', 'risk_if_healthy': null},
+           ]},
+           'explanation': ['BMI 30.4 is in the obese range for Asian adults.', 'You are 52.'],
+           'peer': {'sex': 'male', 'age_group': '50-54', 'percent': 14.2, 'people': 11509}},
+        ], 'disclaimer': 'd'}));
+    final r = (await s.quickPredict({})).single;
+
+    expect(r.riskFactorTotal, 7);
+    expect([for (final f in r.riskFactors) f.id], ['bmi', 'high_chol', 'age', 'smoking']);
+    expect(r.riskFactors.first.label, 'BMI 30.4');
+    expect(r.riskFactors.first.riskIfHealthy, 21.8);
+    expect(r.riskFactors[2].riskIfHealthy, isNull); // age can't change
+    expect(r.notes, hasLength(2));
+    expect(r.peer!.sex, 'male');
+    expect(r.peer!.ageGroup, '50-54');
+    expect(r.peer!.percent, 14.2);
+  });
+
+  test('deep: reads risk factors and keeps the notes as a list', () async {
+    final s = serviceWith((req) async => json({'disease': 'heart', 'risk_percent': 90.1,
+          'explanation': ['ST depression of 2 mm during the stress test is abnormal.',
+                          'You are 52.'],
+          'disclaimer': 'd', 'result_id': null,
+          'risk_factors': {'total': 8, 'present': [
+            {'id': 'st_depression', 'label': 'ST depression 2 mm', 'risk_if_healthy': 78.5},
+            {'id': 'age', 'label': 'Age 52', 'risk_if_healthy': null},
+          ]}}));
+    final r = await s.deepCheck(Disease.heart, {'max_heart_rate': 120});
+
+    expect(r.riskFactorTotal, 8);
+    expect([for (final f in r.riskFactors) f.label], ['ST depression 2 mm', 'Age 52']);
+    expect(r.riskFactors.first.riskIfHealthy, 78.5);
+    expect(r.notes.first, startsWith('ST depression'));
+    expect(r.explanation, contains('• ST depression')); // still saved to History as before
+    expect(r.peer, isNull); // only the quick check has a same-age rate
+  });
+
+  test('an answer without the new fields gives the defaults (nothing extra shown)', () async {
+    final quick = serviceWith((req) async => json({'results': [
+          {'disease': 'stroke', 'risk_percent': 4.2},
+        ]}));
+    final q = (await quick.quickPredict({})).single;
+    expect(q.riskFactors, isEmpty);
+    expect(q.riskFactorTotal, 0);
+    expect(q.notes, isEmpty);
+    expect(q.peer, isNull);
+
+    final deep = serviceWith((req) async =>
+        json({'risk_percent': 12.9, 'explanation': [], 'disclaimer': 'd'}));
+    final d = await deep.deepCheck(Disease.stroke, {'bmi': 30});
+    expect(d.riskFactors, isEmpty);
+    expect(d.riskFactorTotal, 0);
   });
 }

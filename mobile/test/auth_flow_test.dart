@@ -108,6 +108,7 @@ Future<FakeAuthService> pumpApp(WidgetTester tester,
   return auth;
 }
 
+/// Types [email] and [password] on the Login screen and taps LOG IN.
 Future<void> typeAndLogin(WidgetTester tester, String email, String password) async {
   await tester.enterText(find.byKey(const Key('email')), email);
   await tester.enterText(find.byKey(const Key('password')), password);
@@ -122,15 +123,18 @@ Future<void> scrollTo(WidgetTester tester, String key) =>
 /// Picks [answer] inside the question with [key] (a ChoiceQuestionField).
 Future<void> answer(WidgetTester tester, String key, String answer) async {
   await scrollTo(tester, key);
-  await tester.tap(find.descendant(of: find.byKey(Key(key)), matching: find.text(answer)));
+  // The answer's text, looked for only inside that question
+  final option = find.descendant(of: find.byKey(Key(key)), matching: find.text(answer));
+  await tester.tap(option);
   await tester.pumpAndSettle();
 }
 
 /// Types [text] into the number box with [key].
 Future<void> typeNumber(WidgetTester tester, String key, String text) async {
   await scrollTo(tester, key);
-  await tester.enterText(
-      find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText)), text);
+  // The text field inside that box
+  final field = find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+  await tester.enterText(field, text);
   await tester.pumpAndSettle();
 }
 
@@ -314,7 +318,7 @@ void main() {
     await scrollAndTap(tester, find.byKey(const Key('quickCheck')));
     expect(find.text('Heart Disease'), findsOneWidget);
     expect(find.text('50%'), findsOneWidget);
-    expect(find.textContaining('moderate risk of heart disease'), findsOneWidget);
+    expect(find.textContaining('high risk of heart disease'), findsOneWidget);
 
     // Deep Check -> heart asks about the stress test first -> full form
     await tester.tap(find.byKey(const Key('deepCheck-heart')));
@@ -332,7 +336,9 @@ void main() {
     await scrollAndTap(tester, find.byKey(const Key('deepCheckSubmit')));
     expect(find.byKey(const Key('deepPercent')), findsOneWidget);
     expect(find.text('80%'), findsOneWidget);
-    expect(find.textContaining('not a diagnosis'), findsOneWidget);
+    // The disclaimer. (A new result now uses the API's wording, "not a medical
+    // diagnosis"; both wordings start with "This is a screening estimate".)
+    expect(find.textContaining('This is a screening estimate'), findsOneWidget);
 
     // History tab now lists the new result at the top, under "Today"
     await tester.tap(find.text('History').last);
@@ -364,12 +370,11 @@ void main() {
 
     // Diabetes starts closed: no Deep Check button for it yet.
     expect(find.byKey(const Key('deepCheck-diabetes')), findsNothing);
-    await tester.tap(find.text('Diabetes Mellitus'));
-    await tester.pumpAndSettle();
+    // (scroll first: the taller cards of the UI refresh put it below the fold)
+    await scrollAndTap(tester, find.text('Diabetes Mellitus'));
     expect(find.byKey(const Key('deepCheck-diabetes')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('deepCheck-diabetes')));
-    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.byKey(const Key('deepCheck-diabetes')));
     // Only the per-check readings: no stress-test question, no smoking (from Lifestyle)
     expect(find.text('HbA1c Level'), findsOneWidget);
     expect(find.text('Weight'), findsOneWidget);
@@ -395,6 +400,8 @@ void main() {
     expect(find.text('ST Depression'), findsNothing);
     await scrollAndTap(tester, find.byKey(const Key('deepCheckSubmit')));
     expect(find.byKey(const Key('deepPercent')), findsOneWidget);
+    // The result repeats the "slightly less precise" note
+    expect(find.byKey(const Key('noStressTestNote')), findsOneWidget);
   });
 
   testWidgets('no date of birth/sex from Create Account -> explained, not asked again',

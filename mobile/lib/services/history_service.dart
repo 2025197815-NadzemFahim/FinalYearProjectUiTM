@@ -28,7 +28,10 @@ import 'prediction_service.dart';
 
 class HistoryService {
   HistoryService({FirebaseFirestore? db}) : _db = db {
-    if (db == null) entries.value = _sampleEntries();
+    // No database: start with the sample cards
+    if (db == null) {
+      entries.value = _sampleEntries();
+    }
   }
 
   /// The History tab shows at most this many results (the newest ones).
@@ -56,30 +59,36 @@ class HistoryService {
   /// Read the signed-in user's results from Firestore, newest first.
   /// Never throws: a problem goes to [error].
   Future<void> refresh() async {
-    final db = _db, uid = _uid;
-    if (db == null || uid == null) return; // no database: keep the samples
+    // Local copies: they can't change while we wait for the database
+    final db = _db;
+    final uid = _uid;
+    if (db == null || uid == null) {
+      return; // no database: keep the samples
+    }
 
     loading.value = true;
     error.value = null;
 
     try {
-      final snapshot = await db
-          .collection('users')
-          .doc(uid)
-          .collection('deepCheckResults')
-          .orderBy('created_at', descending: true) // newest first
-          .limit(maxResults)
-          .get()
-          .timeout(const Duration(seconds: 10));
+      // users/{uid}/deepCheckResults, newest first, at most maxResults of them
+      final results = db.collection('users').doc(uid).collection('deepCheckResults');
+      final query = results.orderBy('created_at', descending: true).limit(maxResults);
+      final snapshot = await query.get().timeout(const Duration(seconds: 10));
 
-      if (uid != _uid) return; // someone else logged in while we waited
+      if (uid != _uid) {
+        return; // someone else logged in while we waited
+      }
 
       // Number the cards like the mockup: the oldest is "Diagnosis 1".
       final docs = snapshot.docs;
       final list = <HistoryEntry>[];
       for (var i = 0; i < docs.length; i++) {
-        final entry = FirestoreMaps.fromResultDoc(docs[i].data(), title: 'Diagnosis ${docs.length - i}');
-        if (entry != null) list.add(entry);
+        final title = 'Diagnosis ${docs.length - i}';
+        final entry = FirestoreMaps.fromResultDoc(docs[i].data(), title: title);
+        // null = a result the app can't show (skip it)
+        if (entry != null) {
+          list.add(entry);
+        }
       }
       entries.value = list;
     } on TimeoutException {
@@ -88,9 +97,14 @@ class HistoryService {
             '(or that the Firebase emulator is running).';
       }
     } catch (e) {
-      if (uid == _uid) error.value = 'Your history could not be loaded ($e).';
+      if (uid == _uid) {
+        error.value = 'Your history could not be loaded ($e).';
+      }
     } finally {
-      if (uid == _uid) loading.value = false;
+      // Finished (with or without an error), unless someone else logged in meanwhile
+      if (uid == _uid) {
+        loading.value = false;
+      }
     }
   }
 
@@ -126,15 +140,19 @@ class HistoryService {
       (101, Disease.heart, 47),
     ];
 
-    return [
-      for (var i = 0; i < samples.length; i++)
-        HistoryEntry(
-          title: 'Diagnosis ${samples.length - i}',
-          result: RiskResult(disease: samples[i].$2, percent: samples[i].$3),
-          explanation: PredictionService.deepExplanation(
-              RiskResult(disease: samples[i].$2, percent: samples[i].$3)),
-          date: now.subtract(Duration(days: samples[i].$1)),
-        ),
-    ];
+    // One card per sample. "final (daysAgo, disease, percent) = ..." takes the
+    // three values out of the record.
+    final cards = <HistoryEntry>[];
+    for (var i = 0; i < samples.length; i++) {
+      final (daysAgo, disease, percent) = samples[i];
+      final result = RiskResult(disease: disease, percent: percent);
+      cards.add(HistoryEntry(
+        title: 'Diagnosis ${samples.length - i}',
+        result: result,
+        explanation: PredictionService.deepExplanation(result),
+        date: now.subtract(Duration(days: daysAgo)),
+      ));
+    }
+    return cards;
   }
 }

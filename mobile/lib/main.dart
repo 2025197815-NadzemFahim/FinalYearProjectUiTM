@@ -12,6 +12,7 @@ import 'services/history_service.dart';
 import 'services/prediction_service.dart';
 import 'services/profile_service.dart';
 
+/// The first function that runs: set up Firebase and the services, then show the App.
 Future<void> main() async {
   // Needed before calling plugins (Firebase) before runApp().
   WidgetsFlutterBinding.ensureInitialized();

@@ -6,7 +6,11 @@ from pydantic import BaseModel, Field
 
 Sex = Literal["male", "female"]
 
+# Each class is described with a # comment, not a docstring: a docstring
+# would also show up as text on the API's /docs page.
 
+
+# Quick check (Layer 1): the answers that become the 19 BRFSS features
 class QuickPredictionInput(BaseModel):
     age: int = Field(ge=18, le=120)
     sex: Sex
@@ -30,6 +34,7 @@ class QuickPredictionInput(BaseModel):
     income_level: int = Field(ge=1, le=8)
 
 
+# Heart deep check (Layer 2): readings from a clinical check-up
 class HeartInput(BaseModel):
     age: int = Field(ge=18, le=120)
     sex: Sex
@@ -43,6 +48,20 @@ class HeartInput(BaseModel):
     st_depression: float = Field(ge=-3, le=7)
 
 
+# Heart deep check WITHOUT an exercise stress test (reduced model, H1): the same
+# readings as HeartInput minus the 3 that need a hospital stress test
+# (max_heart_rate, exercise_induced_angina, st_depression)
+class HeartReducedInput(BaseModel):
+    age: int = Field(ge=18, le=120)
+    sex: Sex
+    chest_pain_type: Literal["typical angina", "atypical angina", "non-anginal", "asymptomatic"]
+    resting_bp: float = Field(gt=60, lt=250, description="mmHg")
+    cholesterol: float = Field(gt=80, lt=700, description="mg/dL")
+    fasting_blood_sugar_over_120: bool
+    resting_ecg: Literal["normal", "st-t abnormality", "lv hypertrophy"]
+
+
+# Stroke deep check (Layer 2)
 class StrokeInput(BaseModel):
     age: int = Field(ge=1, le=120)
     sex: Sex
@@ -56,6 +75,7 @@ class StrokeInput(BaseModel):
     smoking_status: Literal["never smoked", "formerly smoked", "smokes", "Unknown"]
 
 
+# Diabetes deep check (Layer 2)
 class DiabetesInput(BaseModel):
     age: int = Field(ge=1, le=120)
     sex: Sex

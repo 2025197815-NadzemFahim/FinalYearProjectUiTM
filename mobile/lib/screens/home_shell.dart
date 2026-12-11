@@ -37,7 +37,8 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final services = widget.services, user = widget.user;
+    final services = widget.services;
+    final user = widget.user;
     return ValueListenableBuilder<int>(
       valueListenable: AppTabs.current,
       builder: (context, tab, _) => Scaffold(

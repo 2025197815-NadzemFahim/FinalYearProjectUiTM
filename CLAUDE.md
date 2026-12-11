@@ -38,7 +38,9 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - `ml/stacking.py` the ensemble; `ml/evaluate.py` metrics; `ml/train.py` training CLI
 - `ml/models/`, `ml/reports/` saved models and metrics JSON (gitignored)
 - `backend/app/` FastAPI app (`main.py`, `schemas.py`, `conversion.py`, `db.py` = all Firestore access,
-  `auth.py` = ID-token verification); `backend/db_tool.py` DB CLI; tests in `backend/tests/`
+  `auth.py` = ID-token verification; `risk_factors.py` + `explain.py` + `peers.py` = risk factors,
+  what-if notes and same-age comparison, see `docs/explanations.md`); `backend/db_tool.py` DB CLI;
+  `backend/build_peer_rates.py` makes `app/peer_rates.json`; tests in `backend/tests/`
 - `firebase/` emulator config, `firestore.rules`, `firestore.indexes.json`; local data in
   `firebase/emulator-data/` (gitignored)
 - `mobile/` Flutter app (project `chronic_disease_app`). All 10 Section 3.5.4 interfaces built;
@@ -72,9 +74,9 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - Backend on emulators: set `$env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8080"` and
   `$env:FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099"` before `uvicorn`; without them the DB is disabled
   and deep checks are just not saved
-- Flutter (in `mobile/`): `flutter run -d chrome` (emulators + `uvicorn` running), `flutter test` (56 tests:
-  11 payload mapping + 7 prediction service + 4 session (shared-device privacy) + 7 Firestore maps +
-  15 auth/flow widget + 12 guides/profile, no emulator or API needed), `flutter analyze`. Android
+- Flutter (in `mobile/`): `flutter run -d chrome` (emulators + `uvicorn` running), `flutter test` (75 tests:
+  11 payload mapping + 8 prediction service + 4 session (shared-device privacy) + 8 Firestore maps +
+  15 auth/flow widget + 12 guides/profile + 17 risk labels, no emulator or API needed), `flutter analyze`. Android
   emulator reaches the PC at 10.0.2.2 (handled in config). Don't run `dart format` over the whole tree:
   it collapses the hand-aligned end-of-line comments
 - DB tool: `python -m backend.db_tool seed|users|history <email>|token <email>|reset`
@@ -82,7 +84,10 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - Evaluation of saved models (no retraining): `python -m ml.ci --layer1 --layer2 all` (bootstrap 95%
   CIs), `python -m ml.calibration --layer1 --layer2 all` (is the risk % honest: Brier, ECE, reliability
   plots in `ml/reports/figures/`), `python -m ml.repeated_cv --layer2 heart stroke` (5x5 repeated CV +
-  Nadeau-Bengio corrected t-test, retrains in memory only, ~5 min)
+  Nadeau-Bengio corrected t-test, retrains in memory only, ~5 min); `--layer2 heart --roles full reduced`
+  compares reading lists of one disease on the same 25 splits (what the stress test adds, ~4 min).
+  `python -m ml.compare` (M2) turns the saved repeated-CV reports into the Chapter 4 tables
+  `ml/reports/ensemble_vs_single.md/.csv` (no training)
 - Layer 2 experiments (never overwrite): `python -m ml.experiment --disease heart [--role reduced] [--set xgboost.max_depth=4 ...] [--no-save]` -> CV F1 on the training set, final fit, saved to `ml/models/registry/` + a row in `ml/model_registry.csv` (committed). `python -m ml.registry list|best`. Best = highest CV F1 (never test). The API still loads `ml/models/layer2_*.joblib`; switching needs approval
 - Architecture check: `python -m ml.tests.verify_architecture` (~1 min, 17 checks). Proves the code
   matches Figure 3.8 (in-fold SMOTE-Tomek, never on test, XGB+RF+KNN→LightGBM, Model 1 = one model).
@@ -103,7 +108,6 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - Git identity configured, remote is on GitHub (private)
 
 ## Not done yet
-- Full training run (only `--sample 900` dev models exist so far)
 - `flutterfire configure` not run (app uses demo FirebaseOptions + the Auth and Firestore emulators).
   Date of birth, sex, contact are asked ONLY at Create Account (written to `users/{uid}` in the same
   step; if that write fails the new Auth account is deleted). google_fonts 9 uses the separate
@@ -119,6 +123,10 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
 - No Android phone or emulator connected yet
 
 ## Conventions
+- Code style (all languages): if / else if / else and loops are always full blocks, one statement per
+  line; ternaries, lambdas, one-line `=>` and comprehensions are fine; split long/chained lines into
+  named steps; a short comment above each function and important step. I must be able to explain every
+  line to my supervisor
 - pandas 3.x: use `df.loc[mask, "col"] = value`, never chained assignment. Avoid `inplace=True`
 - Cleaning is done in code (notebook or script) that reads `data/raw/` and writes
   `data/processed/`. Never modify raw files
@@ -137,8 +145,16 @@ Final-year capstone (CSP600), UiTM Shah Alam. I'm the sole developer.
   feature lists; forms must match the contract
 
 ## Current status
-Week 2. Environment done, datasets in `data/raw/`, full ML pipeline + backend written and
-smoke-tested on `--sample 900`. Next: full training run, then EDA notebook `01_eda_brfss.ipynb`.
+As of 2026-11-25. All models are trained and served by the API; the app calls the real API (U0-U5 in
+`docs/improvement_plan.md` done). Datasets are final (decisions log in `docs/improvement_plan.md`).
+`ml/`, `backend/` and `mobile/` were rewritten in the readable style below with no behaviour change
+(commits f19c049, eda6aca, 3d53536). Test-set F1, ensemble vs best single model: heart 0.843 vs RF 0.863,
+stroke 0.237 vs RF 0.237, diabetes 0.807 vs RF 0.809; repeated CV finds no significant F1 difference
+(heart, stroke). H1, M2 and M3 are done. CP4 (2026-11-25) approved two registry models, which the API
+now loads (`MODEL_FILES` in `backend/app/main.py`): the M3-tuned stroke model (RF min_samples_leaf 10,
+SMOTE-Tomek off; test F1 0.284 vs 0.237) and the reduced heart model (`/predict/deep/heart-reduced`,
+test F1 0.840). The old `ml/models/layer2_stroke.joblib` is kept for rollback. Next: app call for the
+reduced heart endpoint, Ch 4.3 update, Objective 3 wording (open).
 
 ## Preferences
 - Reply in English only

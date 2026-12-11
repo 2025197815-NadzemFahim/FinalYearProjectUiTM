@@ -52,16 +52,16 @@ explained in §9).
 
 | Screen | Components |
 |---|---|
-| **1 Login** | ✅ green wave · ✅ "Hello" + subtitle · ✅ email field · ✅ password field + eye toggle · ✅ "Forgot your password?" · ✅ LOG IN button · ✅ "Don't have an account? Create" |
+| **1 Login** | ✅ gradient wave · ✅ "Hello" + subtitle · ✅ email field · ✅ password field + eye toggle · ✅ "Forgot your password?" · ✅ LOG IN button · ✅ "Don't have an account? Create" |
 | **2 Create Account** | ✅ wave top-left + bottom-left · ✅ title + subtitle · ✅ first/last name side by side · ✅ email · ✅ password (🔶 eye icon moved here from the email row) · ✅ contact number · ✅ age · ✅ Male/Female toggle · ✅ Create Account button |
-| **3 Forgot Password** | ✅ back arrow · ✅ serif heading · ✅ grey subtitle · ✅ email field · ✅ Reset Password button |
-| **4 Main** | ✅ green header "Welcome back, *name*!" · 🔶 "Complete your details" / "Retake the Lifestyle check" / "not loaded" banner when needed · ✅ Predict a Disease card · ✅ View Prediction History card · 🔶 swipeable banners with dots (drawn, not images; a tap opens a Health guide) · 🔶 sideways info cards (a tap opens a guide) · ✅ bottom bar |
+| **3 Forgot Password** | ✅ back arrow · ✅ bold heading · ✅ grey subtitle · ✅ email field · ✅ Reset Password button |
+| **4 Main** | ✅ gradient header "Welcome back, *name*!" · 🔶 "Complete your details" / "Retake the Lifestyle check" / "not loaded" banner when needed · ✅ Predict a Disease card · ✅ View Prediction History card · 🔶 swipeable banners with dots (drawn, not images; a tap opens a Health guide) · 🔶 sideways info cards (a tap opens a guide) · ✅ bottom bar |
 | **5 Quick Input** | ✅ back arrow · 🔶 "Using your saved details" card (age, sex, height, history and lifestyle come from the saved details, task U4) · ✅ Weight + BMI boxes (🔶 BMI is calculated, 🔶 (?) after Weight opens a guide) · ✅ poor mental / physical health days · ✅ General Health dropdown · ✅ YES/NO row · ✅ Check button · ✅ bottom bar |
 | **6 Quick Result** | ✅ back arrow · ✅ 3 expandable cards, highest risk first · ✅ summary sentence · ✅ Deep Check button · 🔶 "What do these results mean?" link · ✅ bottom bar |
 | **7 Deep-Check Input** | ✅ back arrow + disease title · 🔶 heart first asks "Have you done an exercise stress test?" · 🔶 saved-details card · ✅ 2-column number boxes · ✅ YES/NO row · ✅ Chest Pain Type dropdown · ✅ Deep Check button · 🔶 a (?) after each reading opens its guide · 🔶 Diabetes and Stroke versions (no mockup) |
-| **8 Deep-Check Result** | ✅ circle with tick · ✅ big coloured % · ✅ expandable card with explanation + disclaimer · 🔶 "What does this result mean?" link · ✅ bottom bar |
-| **9 History** | ✅ serif "History" title · ✅ date headings (Today, 10 May…) · ✅ "Diagnosis N" cards with arrow · ✅ tap → full result · 🔶 second line shows disease + % |
-| **10 Profile** | ✅ green ring (🔶 the name's initials instead of a photo, no camera badge) · ✅ name + email · ✅ Edit Profile pill (opens My details) · 🔶 extra card: My details / Medical history / Lifestyle check · ✅ My Activity / Settings / Privacy & Security card (🔶 plus Health guides) · ✅ separate Log out card with confirmation |
+| **8 Deep-Check Result** | 🔶 ring gauge with the coloured % inside (replaces the circle with a tick, UI refresh) + risk word · ✅ expandable card with explanation + disclaimer · 🔶 "What does this result mean?" link · ✅ bottom bar |
+| **9 History** | ✅ bold "History" title · ✅ date headings (Today, 10 May…) · ✅ "Diagnosis N" cards with arrow · ✅ tap → full result · 🔶 second line shows disease + % |
+| **10 Profile** | ✅ teal ring (🔶 the name's initials instead of a photo, no camera badge) · ✅ name + email · ✅ Edit Profile pill (opens My details) · 🔶 extra card: My details / Medical history / Lifestyle check · ✅ My Activity / Settings / Privacy & Security card (🔶 plus Health guides) · ✅ separate Log out card with confirmation |
 
 **Screens with no mockup** (built in the same style; see §6.11):
 
@@ -85,7 +85,7 @@ look:
 | `models/` | **M**odel | Plain data: `Disease`, `RiskResult`, `HistoryEntry`, the deep-check question lists | No widgets, no Firebase |
 | `screens/` + `widgets/` | **V**iew | What you see | No Firebase or HTTP calls; ask a service instead |
 | `services/` | **C**ontroller | Login, predictions, history: everything that talks to the outside world | No widgets |
-| `theme/` | View settings | Every colour and font | Screens say `AppColors.green`, never `Color(0xFF...)` |
+| `theme/` | View settings | Every colour and font | Screens say `AppColors.primary`, never `Color(0xFF...)` |
 | `navigation/` | Glue | Which tab is selected, and small flows several screens share (details check, opening a guide, the password link) | |
 | `config/` | Settings | The API address and the Firebase emulator ports | |
 | `utils/` | Helpers | Small functions with no widgets, e.g. writing a date | No widgets |
@@ -97,9 +97,9 @@ mobile/lib/
 ├── config/
 │   ├── api_config.dart               the API address per device (Chrome, Android emulator)
 │   └── firebase_config.dart          emulator now, real Firebase later; emulator ports
-├── theme/app_theme.dart              AppColors, AppFonts (Poppins / Young Serif / Lato), AppTheme
+├── theme/app_theme.dart              AppColors, AppFonts (Plus Jakarta Sans), AppTheme (corners, shadows, motion)
 ├── models/
-│   ├── disease.dart                  Disease enum (+ icon), RiskLevel (low/moderate/high), RiskResult
+│   ├── disease.dart                  Disease enum (+ icon), RiskCheck (cut-offs per model), RiskLevel (low/moderate/high), RiskResult
 │   ├── user_details.dart             the saved details: UserProfile, MedicalHistory, LifestyleAnswers
 │   ├── api_payloads.dart             answers → the exact API request bodies (incl. income percentile)
 │   ├── deep_check_form.dart          the questions for each disease's deep-check form (+ guide ids)
@@ -141,16 +141,20 @@ mobile/lib/
 │   ├── settings_screen.dart          no mockup: account, password, About
 │   └── privacy_screen.dart           no mockup: what is saved and who can see it
 └── widgets/                          pieces used by more than one screen
-    ├── primary_button.dart           the green button (LOG IN, Check, Deep Check…)
+    ├── pressable.dart                Pressable: the touch feedback every tappable item uses (+ FocusLift for input boxes)
+    ├── float_in.dart                 FloatIn: the first cards fade in and drift up when a screen opens
+    ├── primary_button.dart           the gradient pill button (LOG IN, Check, Deep Check…)
+    ├── secondary_button.dart         the white pill with a teal edge ("No, continue without it", "Try again")
     ├── rounded_field.dart            pill-shaped text field with icon (login/sign-up)
-    ├── wave_header.dart              green waves (WaveHeader, BottomCornerWave)
-    ├── app_back_button.dart          the black ← arrow
+    ├── wave_header.dart              gradient waves (WaveHeader, BottomCornerWave)
+    ├── app_back_button.dart          the ← arrow in a small white circle
     ├── app_bottom_nav.dart           Home / History / Profile bar
-    ├── labeled_box.dart              "label above white box" (number, choice, 2-column grid)
+    ├── labeled_box.dart              "label above white rounded box" (number, choice, 2-column grid)
     ├── yes_no_table.dart             NO / YES radio table
-    ├── labeled_dropdown.dart         square dropdown with serif label
-    ├── help_button.dart              the small grey (?) that opens a guide
+    ├── labeled_dropdown.dart         rounded dropdown with bold label
+    ├── help_button.dart              the small teal (?) that opens a guide
     ├── expandable_card.dart          card that opens/closes (results, saved details)
+    ├── risk_visuals.dart             RiskRing (% in a ring gauge) and RiskChip ("High risk")
     ├── saved_details_card.dart       "Using your saved details" on the check forms
     ├── choice_question_field.dart    one question with tappable answers (U4 screens)
     ├── details_page.dart             layout of My details / Medical history / Lifestyle check
@@ -159,7 +163,7 @@ mobile/lib/
     ├── error_dialog.dart             the error popup
     └── phone_width.dart              keeps screens phone-width in a wide browser
 mobile/assets/tutorials.json          the text of the 10 Health guides (edit it, no Dart needed)
-mobile/test/                          56 tests (see docs/MOBILE_GUIDE.md §1)
+mobile/test/                          75 tests (see docs/MOBILE_GUIDE.md §1)
 ```
 
 **How the screens connect:**
@@ -257,7 +261,7 @@ An iPhone needs a Mac with Xcode, so on Windows use Chrome or Android.
 
 ```powershell
 flutter analyze   # expect: No issues found!
-flutter test      # expect: All tests passed!  (56 tests, no emulator needed)
+flutter test      # expect: All tests passed!  (75 tests, no emulator needed)
 ```
 
 ### 5.5 Common errors
@@ -299,7 +303,7 @@ Goal: make the **Check** button on the Quick Prediction screen wider.
 
 | Mockup element | File | Widget / class | Purpose | What I can modify |
 |---|---|---|---|---|
-| Green wave | `widgets/wave_header.dart` | `WaveHeader` | Decoration | `height`, `widthFactor`, wave shape in `_WavePainter` |
+| Gradient wave | `widgets/wave_header.dart` | `WaveHeader` | Decoration | `height`, `widthFactor`, wave shape in `_WavePainter` |
 | "Hello" / "Sign in…" | login_screen | `Text` + `AppFonts.title/body` | Heading | text, `size`, colour |
 | E-mail / Password | `widgets/rounded_field.dart` | `RoundedField` | Input | `hint`, `icon`, `validator`, `keyboardType` |
 | Eye icon | login_screen | `PasswordEyeButton` | Show/hide password | icon in the widget |
@@ -316,7 +320,7 @@ Goal: make the **Check** button on the Quick Prediction screen wider.
 | Bottom-left wave | wave_header | `BottomCornerWave` | Decoration | `width`, `height` |
 | First / Last name | rounded_field | `RoundedField` inside `Row` + `Expanded` | Two halves of one row | gap `SizedBox(width: 14)` |
 | E-mail, Password, Contact, Age | rounded_field | `RoundedField` | Inputs | validators (`_required`, age 18–120) |
-| Male / Female | create_account_screen | `_SexToggle` | Choice | colours, `height: 34`, radius |
+| Male / Female | create_account_screen | `_SexToggle` | Choice | colours, `height: 48`, radius |
 | Create Account | primary_button | `PrimaryButton(width: 260)` | Calls `auth.register` | label, size |
 
 ### 3 · Forgot Password (Fig 3.17) → `screens/forgot_password_screen.dart`
@@ -324,7 +328,7 @@ Goal: make the **Check** button on the Quick Prediction screen wider.
 | Mockup element | File | Widget / class | Purpose | What I can modify |
 |---|---|---|---|---|
 | ← | `widgets/app_back_button.dart` | `AppBackButton` | `Navigator.pop` | icon, size |
-| Forgot Password? | forgot_password_screen | `FittedBox` + `AppFonts.serif(size: 34)` | Heading | size, text |
+| Forgot Password? | forgot_password_screen | `FittedBox` + `AppFonts.heading(size: 34)` | Heading | size, text |
 | Enter your email | rounded_field | `RoundedField` | Input | hint |
 | Reset Password | primary_button | `PrimaryButton` | Calls `auth.sendPasswordReset` | label, width |
 
@@ -332,7 +336,7 @@ Goal: make the **Check** button on the Quick Prediction screen wider.
 
 | Mockup element | File | Widget / class | Purpose | What I can modify |
 |---|---|---|---|---|
-| Green header | main_screen | `_Header` | Greeting | `padding`, `Radius.elliptical(220, 70)` curve, font size |
+| Gradient header | main_screen | `_Header` | Greeting | `padding`, `Radius.elliptical(220, 70)` curve, font size |
 | Predict a Disease card | main_screen | `_ActionCard` (lavender) | Push Quick Input | `background`, `icon`, `title`, `subtitle`, `onTap` |
 | View Prediction History card | main_screen | `_ActionCard` (mint) | Switch to History tab | same |
 | "Complete your details" banner | main_screen | `_DetailsBanner` + `_BannerRow` | Details missing, Lifestyle retake due, or details not loaded (with Try again) | texts, colours |
@@ -358,9 +362,11 @@ Goal: make the **Check** button on the Quick Prediction screen wider.
 
 | Mockup element | File | Widget / class | Purpose | What I can modify |
 |---|---|---|---|---|
-| Disease cards | `widgets/expandable_card.dart` | `ExpandableCard` | Open/close | `title`, `trailingText`, `initiallyExpanded`, padding, radius |
+| Disease cards | `widgets/expandable_card.dart` | `ExpandableCard(leading:, badge:)` | Open/close | `title`, `initiallyExpanded`, padding |
+| % in a ring | `widgets/risk_visuals.dart` | `RiskRing` | The % in the risk colour, sweeps in | `size`, `stroke` |
+| "High risk" | `widgets/risk_visuals.dart` | `RiskChip` | The risk word next to the colour | — |
 | "Your responses indicate…" | `services/prediction_service.dart` | `PredictionService.quickSummary` | Sentence | wording |
-| Deep Check | primary_button | `PrimaryButton(width: 126, height: 32)` | Push Deep-Check Input | size |
+| Deep Check | primary_button | `PrimaryButton(width: 180)` | Push Deep-Check Input | size |
 | Order of cards | prediction_service | `results.sort(...)` | Highest risk first | sort rule |
 | "What do these results mean?" | quick result screen | `TextButton.icon(key: 'resultGuide')` | Opens the results guide | text |
 
@@ -373,7 +379,7 @@ text moves to a second line instead of cutting the title off.
 |---|---|---|---|---|
 | Questions per disease | `models/deep_check_form.dart` | `DeepCheckForm.forDisease` | List of questions | `sample` (starting value), `help` (which guide the (?) opens). Adding or removing a question also needs the API (`backend/app/schemas.py`) |
 | Stress-test question (heart) | deep_check_input_screen | `_stressTestQuestion()` | Yes = full model, No = reduced model | texts |
-| ← + "Heart Disease" | deep_check_input_screen | `Row(AppBackButton, FittedBox(Text))` | Title | `AppFonts.serif(size: 34)` |
+| ← + "Heart Disease" | deep_check_input_screen | `Row(AppBackButton, FittedBox(Text))` | Title | `AppFonts.heading(size: 34)` |
 | Number boxes | labeled_box | `LabeledNumberBox`, one per `form.numbers` | Inputs | order in `deep_check_form.dart` |
 | (?) after a label | help_button | `HelpButton` via `onHelp: _helpFor(q.help)` | Opens that reading's guide | `help:` in `deep_check_form.dart` |
 | Chest pain during the test? | yes_no_table | `YesNoTable(help: ...)` | Radio | — |
@@ -384,9 +390,9 @@ text moves to a second line instead of cutting the title off.
 
 | Mockup element | File | Widget / class | Purpose | What I can modify |
 |---|---|---|---|---|
-| Circle with tick | deep_check_result_screen | `Container(shape: circle, border)` + `Icon(Icons.check)` | Done indicator | `175` size, border width/colour |
-| 80% | deep_check_result_screen | `Text` with `result.level.color` | Risk | `size: 64` |
-| Risk colour | `models/disease.dart` | `RiskLevel.fromPercent` | red/orange/green | thresholds (60 / 30) |
+| Ring with 80% (replaces the circle with a tick) | `widgets/risk_visuals.dart` | `RiskRing(size: 190, stroke: 14, percentKey: 'deepPercent')` | Risk, in `result.level.color` | `size`, `stroke`, text size 52 |
+| "High risk" | `widgets/risk_visuals.dart` | `RiskChip` | The risk word under the ring | — |
+| Risk colour | `models/disease.dart` | `RiskLevel.fromPercent` + `RiskCheck` | red/orange/green, with its own cut-offs for each of the 7 checks | each check's `average` and `threshold` in `RiskCheck` (green below the smaller, red from the bigger) |
 | Explanation card | expandable_card | `ExpandableCard(initiallyExpanded: true)` | Details + disclaimer | text in `PredictionService.deepExplanation` |
 | "What does this result mean?" | deep_check_result_screen | `TextButton.icon(key: 'resultGuide')` | Opens the results guide | text |
 
@@ -394,7 +400,7 @@ text moves to a second line instead of cutting the title off.
 
 | Mockup element | File | Widget / class | Purpose | What I can modify |
 |---|---|---|---|---|
-| "History" | history_screen | `Text` + `AppFonts.serif(size: 40)` | Title | size |
+| "History" | history_screen | `Text` + `AppFonts.title(size: 36)` | Title | size |
 | Today / 10 May | `utils/date_text.dart` | `DateText.day()` | Group by date | format, month names |
 | Diagnosis cards | history_screen | `_HistoryCard` | Opens result | margin, radius, second line text |
 | Pull down to refresh | history_screen | `RefreshIndicator(onRefresh: history.refresh)` | Read again | — |
@@ -404,7 +410,7 @@ text moves to a second line instead of cutting the title off.
 
 | Mockup element | File | Widget / class | Purpose | What I can modify |
 |---|---|---|---|---|
-| Green ring | profile_screen | `_ProfilePhoto` | The name's initials (no photo yet) | `size: 165`, ring width, colours, `initials()` |
+| Teal ring | profile_screen | `_ProfilePhoto` | The name's initials (no photo yet) | `size: 165`, ring width, colours, `initials()` |
 | Name / email | profile_screen | `Text` | Shows user | sizes |
 | Edit Profile | profile_screen | `_GreyPillButton` | Opens My details | colour, padding |
 | Menu cards | `widgets/menu_card.dart` | `MenuCard` + `MenuItem` | My details, Medical history, Lifestyle check · My Activity, Health guides, Settings, Privacy & Security | `icon`, `label`, `onTap` |
@@ -429,6 +435,43 @@ needs its id in `Guides` (`models/tutorial.dart`) if a (?) or banner should open
 
 ## 7. Flutter concepts, explained with this project
 
+### The theme (style B "Soft futuristic", UI refresh 2026-12-01)
+Every colour, font, corner, shadow and animation time is in `theme/app_theme.dart`:
+
+| Name | Value | Used for |
+|---|---|---|
+| `AppColors.primary` | `#0B7470` teal (white on it 5.6:1) | buttons, links, selected tab |
+| `AppColors.accent` | `#4F46E5` indigo | end of the gradient, YES/NO radios |
+| `AppColors.text` / `hint` | `#102A33` (13:1) / `#4A626B` (5.5:1 or more) | normal text / grey text |
+| `AppColors.backgroundTop` → `backgroundBottom` | `#E6F3F2` mint → `#EEECFA` lavender | the page background |
+| `AppColors.card` | white at 90% | frosted cards |
+| `riskLow` / `riskModerate` / `riskHigh` | `#167C4B` / `#B45309` / `#C62828` | green / orange / red, always with the word |
+| `AppFonts.body` / `heading` / `title` | Plus Jakarta Sans 400 / 700 / 800 | text / card titles / big titles; never below 14 |
+| `AppTheme.radiusCard` / `radiusField` / `radiusButton` | 22 / 16 / 28 | corners |
+| `AppTheme.fast` / `medium` / `slow` | 200 / 300 / 400 ms | arrows / cards and tabs / ring gauge |
+| `AppTheme.pressIn` / `pressRelease` / `hoverTime` | 100 / 220 / 180 ms | sinking in / springing back / rising (touch feedback) |
+| `AppTheme.pressCurve` / `releaseCurve` / `hoverCurve` | `easeOut` / `easeOutBack` / `easeOutCubic` | quick sink / ONE small overshoot / smooth rise |
+| `AppTheme.pressScaleSmall` / `pressScaleCard` | 0.96 / 0.98 | size while pressed: buttons and tiles / big cards |
+| `AppTheme.hoverLift` | 2.5 px | how far an item rises when pointed at or focused |
+| `AppTheme.cardShadows` / `buttonShadows` / `tileShadows` | 2 layers each, for rest / hover / pressed | the "floating" shadow (dark-text or teal tint, never black) |
+| `AppTheme.focusRingColor` / `focusRingWidth` | indigo / 2.5 | the ring shown when the Tab key reaches an item |
+| `AppTheme.pressTint` / `pressTintOnColour` | teal 6% / white 8% | the tint while held down (light items / coloured items) |
+| `AppTheme.fieldFocusLift` / `fieldFocusGlow` | 1.5 px / teal glow | input boxes while typing (they never shrink) |
+| `AppTheme.navPopScale` / `navPopTime` | 1.18 / 250 ms | the chosen tab's icon "pops" |
+| `AppTheme.entranceDrift` / `entranceTime` / `entranceStagger` / `entranceMaxItems` | 10 px / 280 ms / 50 ms / 3 | cards floating in when a screen opens (all done by 380 ms) |
+
+- **One background for every page.** `_GradientPages` (in the theme) puts the gradient behind
+  each page when it opens, so the screens don't need to; `Scaffold`s are see-through.
+- **Reduced motion.** Animations use `AppTheme.motion(context, AppTheme.medium)`: zero when the
+  phone asks for reduced motion (`MediaQuery.disableAnimationsOf`).
+- **Touch feedback.** Every tappable card, button and tile is wrapped in `Pressable`
+  (`widgets/pressable.dart`): it floats, rises when pointed at, sinks in when pressed and springs
+  back on release, and main buttons / choices give a light vibration on a phone. Things that
+  can't be tapped (text, the ring, the risk chip) never move. Change the feel in the table above.
+- **Readability.** Text is 14 or bigger with at least 4.5:1 contrast, and tap targets are at
+  least 48 × 48 (buttons, drop-downs, the back arrow, the Male/Female toggle).
+
+
 **Everything is a widget.** A screen is a tree of small widgets inside each other. "Change
 something" usually means "find the widget and change one of its parameters".
 
@@ -444,7 +487,7 @@ something" usually means "find the widget and change one of its parameters".
 | `Expanded` | Inside a Row/Column: "take the leftover space" (shared equally) | Two equal halves; push something to the far side | `TwoColumnGrid`, `_MenuRow` label |
 | `ListView` | A Column that scrolls | Whole pages | every screen |
 | `Stack` + `Positioned` | Widgets on top of each other | Badges, decorations behind content | camera badge, waves |
-| `Card` / `Material` + `InkWell` | Surface with a tap ripple | Tappable cards | `_ActionCard`, `_HistoryCard` |
+| `Pressable` (our own, uses `InkWell`) | Surface with a tap ripple that rises / sinks in | Anything tappable | `_ActionCard`, `_HistoryCard`, `PrimaryButton` |
 
 **Padding vs margin:** *padding* is space **inside** the box's border, *margin* is space
 **outside** it. `ExpandableCard` uses `margin: EdgeInsets.only(bottom: 12)` to separate cards.
@@ -456,9 +499,9 @@ Container(
   padding: const EdgeInsets.all(16),            // space inside
   margin: const EdgeInsets.only(bottom: 12),    // space outside
   decoration: BoxDecoration(
-    color: Colors.white,                        // fill
-    border: Border.all(color: Colors.grey, width: 1), // border
-    borderRadius: BorderRadius.circular(18),    // rounded corners
+    color: AppColors.field,                     // fill
+    border: Border.all(color: AppColors.divider, width: 1), // border
+    borderRadius: BorderRadius.circular(AppTheme.radiusField), // rounded corners
     boxShadow: AppTheme.softShadow,             // shadow
   ),
   child: ...,
@@ -479,13 +522,13 @@ Container(
 PrimaryButton(
   label: 'Check',      // text
   width: 172,          // size
-  height: 46,
-  fontSize: 15,
+  height: 52,          // never drawn below 48 (easy to tap)
+  fontSize: 16,
   onPressed: _check,   // action: the function that runs on tap
 )
 ```
-The colour is set once in `primary_button.dart` (`backgroundColor: AppColors.green`), so every
-green button changes together. Exercise 6 adds a per-button colour.
+The gradient is set once in `primary_button.dart` (`gradient: AppTheme.primaryGradient`), so
+every main button changes together. Exercise 6 adds a per-button gradient.
 
 **Reusing widgets.** When the same look appears twice, it goes in `widgets/` with parameters
 for the parts that differ (`LabeledNumberBox(label:, suffix:)`). When a look is used on only
@@ -522,28 +565,28 @@ PrimaryButton(key: const Key('quickCheck'), label: 'Check', width: 260, height: 
 It stays centred because it sits inside `Center(...)`.
 </details>
 
-### Exercise 2 · Change the app's green everywhere
+### Exercise 2 · Change the app's main colour everywhere
 **File:** `theme/app_theme.dart` · **Class:** `AppColors`
-**Do:** change `green` to a blue such as `Color(0xFF2F80ED)`. Then change it back.
-**Observe:** buttons, waves, the Main header and the selected tab all change. This is why
-screens never write colours directly.
+**Do:** change `primary` to a blue such as `Color(0xFF1D5FBF)`. Then change it back.
+**Observe:** the buttons, waves and Main header (the start of the gradient), the links and the
+selected tab all change. This is why screens never write colours directly.
 <details><summary>Solution</summary>
 
 ```dart
-static const green = Color(0xFF2F80ED);
+static const primary = Color(0xFF1D5FBF);
 ```
 Use **R** (hot restart) if a colour doesn't update, because `const` values are sometimes cached.
 </details>
 
 ### Exercise 3 · Make the input boxes rounder and taller
 **File:** `widgets/labeled_box.dart` · **Widget:** `_Pill`
-**Do:** set the height to 60 and the corner radius to 30.
+**Do:** set the height to 64 and the corner radius to 30 (now 56 and `AppTheme.radiusField`).
 **Observe:** every box on the Quick Input **and** Deep-Check screens changes, because both use
 `_Pill`.
 <details><summary>Solution</summary>
 
 ```dart
-height: 60,
+height: 64,
 ...
 borderRadius: BorderRadius.circular(30),
 ```
@@ -607,28 +650,28 @@ Leave `min` and `max` alone: they are the same range the API accepts
 (`backend/app/schemas.py`). Change `help` back afterwards, the blood pressure guide fits better.
 </details>
 
-### Exercise 6 · Give PrimaryButton a colour option (reusable widgets)
+### Exercise 6 · Give PrimaryButton a gradient option (reusable widgets)
 **File:** `widgets/primary_button.dart` · **Class:** `PrimaryButton`
-**Do:** add an optional `color` parameter that defaults to `AppColors.green`. Then make the
-**Reset Password** button red (`AppColors.riskHigh`).
-**Observe:** only that button is red; every other button stays green.
+**Do:** add an optional `gradient` parameter that defaults to `AppTheme.primaryGradient`. Then
+make the **Reset Password** button red, using the heart banner's colours.
+**Observe:** only that button is red; every other button keeps the teal-to-indigo gradient.
 <details><summary>Solution</summary>
 
 ```dart
 // 1. constructor
-this.color = AppColors.green,
+this.gradient = AppTheme.primaryGradient,
 // 2. field
-final Color color;
-// 3. in build
-backgroundColor: color,
-disabledBackgroundColor: color.withValues(alpha: 0.6),
+final Gradient gradient;
+// 3. in build, in the Pressable (remove the word const before BoxDecoration,
+//    because gradient is now a variable)
+decoration: BoxDecoration(gradient: gradient),
 ```
 In `forgot_password_screen.dart`:
 ```dart
 PrimaryButton(key: const Key('resetPassword'), label: 'Reset Password',
-    color: AppColors.riskHigh, ...)
+    gradient: const LinearGradient(colors: AppColors.bannerHeart), ...)
 ```
-A default value must be a constant. `AppColors.green` qualifies because it is declared
+A default value must be a constant. `AppTheme.primaryGradient` qualifies because it is declared
 `static const`.
 </details>
 
@@ -644,23 +687,40 @@ _BannerData(
   small: 'September 29',
   big: 'WORLD HEART DAY',
   caption: 'Use your heart: move more, eat well, stop smoking.',
-  colors: [Color(0xFF66BB6A), Color(0xFF2E7D32)],
+  colors: AppColors.bannerGreen, // add to AppColors: [Color(0xFF2E8B57), Color(0xFF1B5E20)]
   icon: Icons.monitor_heart,
   guide: Guides.healthyHabits,
 ),
 ```
 </details>
 
-### Exercise 8 (stretch) · Change the risk thresholds
-**File:** `models/disease.dart` · **Method:** `RiskLevel.fromPercent`
-**Do:** make "high" start at 50% instead of 60%.
-**Observe:** the Quick Result sentence for Heart Disease (50%) now says "high risk", and the
-colour of matching History results changes. Your supervisor may want these numbers in the report.
+### Exercise 8 (stretch) · Change one check's cut-offs
+**File:** `models/disease.dart` · **Enum:** `RiskCheck`
+Each check has two numbers: green is below the smaller one, red starts at the bigger one.
+**Do:** make red start at 30% for the deep stroke check (its `threshold` is 12.23).
+**Observe:** in History (sample cards, no API), "Stroke · 18%" turns from red to orange, while
+"Stroke · 35%" stays red. Quick stroke results don't change: they use `quickStroke`.
+Put the original number back afterwards: it comes from report Table 4.6.
 <details><summary>Solution</summary>
 
 ```dart
-if (percent >= 50) return RiskLevel.high;
+deepStroke(average: 4.9, threshold: 30,
 ```
+</details>
+
+### Exercise 9 · Make the touch feedback stronger or softer
+**File:** `theme/app_theme.dart` · **Class:** `AppTheme` (the TOUCH FEEDBACK part)
+**Do:** make buttons sink in further when pressed (to 92%) and rise higher when pointed at (5 px).
+**Observe:** in Chrome, point at and hold down the **Check** button and the Main screen cards:
+every button and tile changes, because they all use `Pressable`. Put the numbers back afterwards.
+<details><summary>Solution</summary>
+
+```dart
+static const double pressScaleSmall = 0.92;
+static const double hoverLift = 5;
+```
+Keep it calm: users are 21 to 85, and big movements look playful. Times stay short
+(`pressIn` 100 ms, `pressRelease` 220 ms).
 </details>
 
 ---
@@ -678,10 +738,14 @@ if (percent >= 50) return RiskLevel.high;
 - [x] Health guides: 10 guides in `assets/tutorials.json`, a (?) after every reading that has a
       guide, banners, info cards and both result screens link to them; "Video coming soon" boxes
 - [x] My Activity, Settings (change password, About) and Privacy & Security
-- [x] Fonts from the mockups (Poppins, Young Serif, Lato via `google_fonts`)
+- [x] UI refresh, style B "Soft futuristic" (2026-12-01): Plus Jakarta Sans via `google_fonts`,
+      gradient background and buttons, frosted cards, ring gauges; see `docs/ui_refresh_changes.md`
+- [x] Touch feedback (2026-12-01): every tappable item floats, rises when pointed at, sinks in
+      when pressed (`Pressable`); light vibration on main buttons and choices; off with reduced
+      motion; tested in `test/pressable_test.dart`
 
 **How it was checked (2026-11-11):**
-- `flutter analyze` reports no issues; `flutter test`: 56 tests pass.
+- `flutter analyze` reports no issues; `flutter test`: 83 tests pass (2026-12-01).
 - `flutter build web --release` against the Firebase emulators and the API (dev models), viewed at
   375 × 812 with a seeded account: Main (banner → guide), Profile, My Activity (2 saved results
   read from Firestore), Settings (About; Change password on the Auth emulator), Privacy &
@@ -697,14 +761,14 @@ if (percent >= 50) return RiskLevel.high;
 
 | # | Item | Now | To make it real |
 |---|---|---|---|
-| 1 | Heart check without a stress test | Asks the 7 readings, then shows a message | Train and approve the reduced model (H1), then add its endpoint (`docs/MOBILE_GUIDE.md` §4) |
+| 1 | Heart check without a stress test | ✅ Done 2026-11-29: asks the 7 readings and calls `/predict/deep/heart-reduced` (H1 model); the result shows the "slightly less precise" note and History marks it "(no stress test)" | - |
 | 2 | Diabetes / Stroke deep-check forms | Built from the data dictionary (no mockup) | Confirm the fields with your supervisor |
 | 3 | Banners and info cards | Drawn with gradients and icons, because the mockup uses third-party posters; a tap opens a Health guide | Add your own images to `assets/` and use `DecorationImage` (comment in `_Banner`) |
 | 4 | Health guide videos | Every guide shows "Video coming soon" (`video.url` is null) | Put a link in `"url"` in `tutorials.json` and add `url_launcher` to open it (comment in `_VideoBox`) |
 | 5 | My Activity, Settings, Privacy & Security, Health guides | No mockup; built in the same style as My details | Show them to your supervisor, or add mockups to the report |
 | 6 | Profile photo | The name's initials in the ring; no camera badge | Needs `image_picker` + Firebase Storage (comment in `_ProfilePhoto`) |
 | 7 | Deleting an account | Not in the app; Privacy & Security says so; the rules block deletes | A delete flow: the backend removes the results and the profile, then the Auth account |
-| 8 | Risk colours and words | below 30 low, 30–60 moderate, above 60 high | Not in the report; agree on thresholds |
+| 8 | Risk colours and words | ✅ Done 2026-11-30: own cut-offs for each of the 7 checks (`RiskCheck` in `models/disease.dart`): green below the training-data average, red from the model threshold (Table 4.6), orange in between; the result text compares the % with that average | Confirm the rule with your supervisor and describe it in the report |
 | 9 | Income percentile | DOSM HIES 2024 deciles (Table 3) in `dosmIncomePercentiles` (`models/api_payloads.dart`) | Replace the nine numbers when DOSM publishes a newer survey |
 | 10 | History card second line | Shows disease + % (empty in mockup) | Remove the `Text` in `_HistoryCard` if you prefer the mockup exactly |
 | 11 | Eye icon on Create Account | On Password (the mockup shows it on E-mail) | Looks like a mockup slip |

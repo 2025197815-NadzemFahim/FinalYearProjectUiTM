@@ -17,5 +17,6 @@ const int apiPort = 8000;
 ///   flutter run -d chrome --dart-define=USE_DEMO_PREDICTIONS=true
 const bool useDemoPredictions = bool.fromEnvironment('USE_DEMO_PREDICTIONS');
 
+/// The API's address: the API_URL override if one was given, otherwise the PC on port 8000.
 String apiBaseUrl() =>
     _apiUrlOverride.isNotEmpty ? _apiUrlOverride : 'http://${emulatorHost()}:$apiPort';

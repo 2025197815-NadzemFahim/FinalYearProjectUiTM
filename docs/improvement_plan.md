@@ -34,10 +34,10 @@ Hours are rough estimates for working time, not compute time. Priority: **P1** =
 | **CP3** | **CHECKPOINT 3: you review the filled-vs-real comparison** | You | 9 | 1 | D5 | - |
 | D6 | Versioned dataset (`data/processed/layer2_<disease>_v1.parquet`) + data card | Claude | 10 | 2 | D4 (D5) | P1 |
 | M1 | Model registry + save utility (your naming scheme, registry file, "best" marker) | Claude | 11 | 3 | - | P1 ✅ done 2026-10-28: `ml/registry.py`, `ml/experiment.py`, `ml/model_registry.csv` |
-| H1 | **Reduced heart model** `layer2_heart_reduced` (7 readings without a stress test: age, sex, cp, trestbps, chol, fbs, restecg), new name, same pipeline; compare full vs reduced on the same test set + repeated CV (shows what the stress test adds) | Claude builds config/script, you run training | 11b | 3-4 | M1 | P1 |
-| M2 | Comparison script: (a) single models, (b) ensemble on main only, (c) ensemble on augmented, all on the SAME real-only test set, using repeated CV + the corrected t-test | Claude builds, you run | 12 | 4 | D6, M1 | P1 |
-| M3 | Hyperparameter tuning of the whole ensemble (CV on training set only) | You (Claude hints/reviews) | 13 | 10-15 | M2 | P2 |
-| **CP4** | **CHECKPOINT 4: results review; no backend switch without approval** | You | 14 | 1 | M3 | - |
+| H1 | **Reduced heart model** `layer2_heart_reduced` (7 readings without a stress test: age, sex, cp, trestbps, chol, fbs, restecg), new name, same pipeline; compare full vs reduced on the same test set + repeated CV (shows what the stress test adds) | Claude builds config/script, you run training | 11b | 3-4 | M1 | P1 ✅ trained 2026-11-19 (registry; test F1 0.840 vs full 0.843, ROC-AUC 0.861 vs 0.909); approved at CP4; served at `POST /predict/deep/heart-reduced` since 2026-11-25 |
+| M2 | Comparison script: (a) single models, (b) ensemble on main only, (c) ensemble on augmented, all on the SAME real-only test set, using repeated CV + the corrected t-test | Claude builds, you run | 12 | 4 | D6, M1 | P1 ✅ script done 2026-11-17: `ml/compare.py` summarises the `ml.repeated_cv` reports (tables A-C for Ch 4); heart + stroke done, diabetes done 2026-11-19; (c) dropped with D5 (datasets kept) |
+| M3 | Hyperparameter tuning of the whole ensemble (CV on training set only) | You (Claude hints/reviews) | 13 | 10-15 | M2 | P2 ✅ done 2026-11-25: `ml/tune_experiment.py` (reports `layer2_<name>_m3_tuning.json`); heart and diabetes keep their settings; stroke tuned (RF min_samples_leaf 10, SMOTE-Tomek off), final model by `ml/train_tuned.py` |
+| **CP4** | **CHECKPOINT 4: results review; no backend switch without approval** | You | 14 | 1 | M3 | ✅ 2026-11-25: tuned stroke + reduced heart approved and switched in the API; Objective 3 wording still open |
 | I1 | `docs/input_readings.md`: every reading per layer/disease, unit, range, how obtained, shared? | Claude | 15 | 3 | final feature sets | P1 ✅ done 2026-10-28; CP5 approved 2026-10-29 |
 | **CP5** | **CHECKPOINT 5: approve inventory before any UI work** | You | 16 | - | I1 | - |
 | U0 | Connect the app to the real API (replaces dummy predictions; prerequisite for pre-fill to mean anything) | Claude structure, you finish | 17 | 4 | CP5 | P1 ✅ done 2026-11-04: `ApiPredictionService` + CORS; verified live against the running API |
@@ -46,8 +46,9 @@ Hours are rough estimates for working time, not compute time. Priority: **P1** =
 | U2 | Profile fields at sign-up + save to Firestore (age/DOB, sex, height, stable answers) | You (Claude structure) | 20 | 6 | CP6 | P1 ✅ done 2026-11-11 (by Claude, at your request): `profile_service.dart` + `firestore_maps.dart`, rules `validUser`, 26 DB checks |
 | U3 | Lifestyle quick-check screens (retakeable) | Claude structure, you finish | 21 | 4 + 4 | CP6 | P1 ✅ structure done 2026-10-29: `lifestyle_check_screen.dart` (+ My details, Medical history screens) |
 | U4 | Pre-fill and collapse matching fields in Quick Prediction / Deep-Check | Claude structure, you finish | 22 | 4 + 3 | U2, U3 | P1 ✅ structure done 2026-10-29: saved-details card; Quick asks 5, stroke 2, diabetes 3; `models/api_payloads.dart` (requests verified against the real API) |
-| U4b | Heart Deep-Check toggle "I haven't done a stress test": hides the 3 stress-test fields and uses the reduced model, with a "less precise" note | Claude structure, you finish | 22b | 2 + 1 | H1, U0 | P1 ✅ UI done 2026-10-29 (stress-test question first); real reduced endpoint waits for H1 + CP4 |
+| U4b | Heart Deep-Check toggle "I haven't done a stress test": hides the 3 stress-test fields and uses the reduced model, with a "less precise" note | Claude structure, you finish | 22b | 2 + 1 | H1, U0 | P1 ✅ UI done 2026-10-29 (stress-test question first); endpoint `/predict/deep/heart-reduced` added 2026-11-25, app calls it since 2026-11-29 |
 | U5 | Tutorial section (data-driven JSON, title/steps/tips/video placeholder, help icons, loading/error/offline states) | Claude structure, you add content/videos | 23 | 5 + 4 | I1 | P2 ✅ done 2026-11-11: 10 guides in `assets/tutorials.json`, (?) on the forms, banner/result links; videos still to add |
+| U6 | Risk labels per disease ("option B"): each of the 7 checks gets its own cut-offs instead of the fixed 30 / 60 rule; the result text compares the % with the training-data average | Claude | 23b | 2 | U0 | P1 ✅ done 2026-11-30: `RiskCheck` in `mobile/lib/models/disease.dart` (green below the smaller of average and threshold, red from the bigger); guide "Understanding your results" updated; API and % unchanged |
 | T1 | Update thesis Ch 3 (datasets, features, UI) and Ch 4 (results) to match | You | 24 | 8+ | all | P1 |
 
 Total: roughly **95-115 hours** of work. Before the January 2027 thesis deadline, that is tight alongside writing Chapters 4-5.
@@ -203,3 +204,16 @@ the train/test split. Record it in the data card and limitations; it is not chan
   the income percentile uses the DOSM HIES 2024 deciles. Health guides (U5) with (?) help icons.
   My Activity, Settings and Privacy & Security replace the "not designed yet" messages; the
   profile photo shows initials. You review and adjust the UI from here.
+- 2026-11-17: **AI/ML phase started.** H1: `ml.repeated_cv --roles full reduced` added (training
+  runs pending). M2: `ml/compare.py`. Heart and stroke so far: the ensemble is not significantly
+  better than the best single model on F1, ROC-AUC or PR-AUC; it IS significantly better on the
+  stroke Brier score (better-calibrated risk %, 25/25 rounds). Decide the Objective 3 wording at CP4.
+- 2026-11-25: **CP4.** M3 tuning (`ml/tune_experiment.py`): heart and diabetes keep their settings.
+  Stroke: Random Forest min_samples_leaf 10 with **SMOTE-Tomek off** won (repeated-CV F1 0.212 ->
+  0.259, p=0.019; ROC-AUC, PR-AUC and Brier also significantly better). This fits the conditional
+  rebalancing in Ch 3 (resampling only where it helps). **Approved: the tuned stroke model and the
+  H1 reduced heart model.** The API now loads both from `ml/models/registry/` (`MODEL_FILES` in
+  `backend/app/main.py`) and has a new endpoint `POST /predict/deep/heart-reduced`; every existing
+  endpoint and request format is unchanged (OpenAPI compared with the last commit). Rollback: point
+  `layer2_stroke` in `MODEL_FILES` back to `layer2_stroke.joblib`. Objective 3 wording: still open
+  (options in the thesis folder notes).
