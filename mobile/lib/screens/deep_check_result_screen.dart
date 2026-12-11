@@ -11,7 +11,8 @@
 //   |  The model estimates ...           |   <- the risk paragraph
 //   |  Risk factors: 5 of 8  [..] [..]   |   <- new results only (SV, Dec 2026)
 //   |  Why your estimate is this high    |   <- the API's notes as bullets
-//   |  How to lower your risk            |   <- links (new results only)
+//   |  How to lower your risk            |   <- links (new results only; hidden
+//   |                                    |      when no factor has links, e.g. only age)
 //   |  This is a screening estimate ...  |   <- disclaimer
 //
 // A History result has only its saved notes (no risk factors), so it shows
@@ -154,16 +155,15 @@ class _ResultParts extends StatelessWidget {
           const SizedBox(height: 8),
           NoteBullets(notes: result.notes),
         ],
-        // ---- videos and pages for these risk factors
-        if (result.riskFactors.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text('How to lower your risk', style: AppFonts.heading(size: 16)),
-          const SizedBox(height: 10),
+        // ---- videos and pages for these risk factors. The section draws its
+        // own heading, so nothing is shown when no factor has links (only age).
+        if (result.riskFactors.isNotEmpty)
           LowerYourRiskSection(
+            key: const Key('deepLowerYourRisk'),
             guides: services.tutorials,
             factorIds: [for (final f in result.riskFactors) f.id],
+            title: 'How to lower your risk',
           ),
-        ],
         const SizedBox(height: 18),
         // ---- the disclaimer the report requires
         Text(PredictionService.disclaimer,

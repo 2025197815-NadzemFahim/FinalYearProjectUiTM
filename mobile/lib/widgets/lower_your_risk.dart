@@ -1,6 +1,7 @@
 // "How to lower your risk": videos and pages for the risk factors a person
 // has (assets/lifestyle_links.json, models/lifestyle_links.dart).
 //
+//   How to lower your risk                    <- the heading, only on Deep Result
 //   [ Start small: a 10-minute walk ... ]     <- only on Quick Result
 //   (>) 10 minute living room workout          <- one tile per link (at most 4)
 //       British Heart Foundation
@@ -9,6 +10,8 @@
 //   If your risk is high ... see a doctor ...   <- the safety line
 //
 // Tapping a tile opens the link in the browser or the YouTube app.
+// When there is nothing to show (e.g. the only risk factor is age), the whole
+// section is hidden, heading included, so no empty heading is left behind.
 import 'package:flutter/material.dart';
 
 import '../models/lifestyle_links.dart';
@@ -23,11 +26,13 @@ class LowerYourRiskSection extends StatelessWidget {
     required this.guides,
     required this.factorIds,
     this.showStartSimple = false,
+    this.title,
   });
 
   final TutorialService guides;  // reads assets/lifestyle_links.json
   final List<String> factorIds;  // the risk factors, biggest effect first ("bmi", "high_bp"...)
   final bool showStartSimple;    // true = the "Start small" tip on top (Quick Result)
+  final String? title;           // a heading drawn above the links (Deep Result); null = none
 
   @override
   Widget build(BuildContext context) {
@@ -45,9 +50,16 @@ class LowerYourRiskSection extends StatelessWidget {
           return const SizedBox.shrink(); // e.g. only "Age": nothing to change
         }
 
+        final heading = title;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // the heading is part of the section, so it is hidden together with it
+            if (heading != null) ...[
+              const SizedBox(height: 10),
+              Text(heading, style: AppFonts.heading(size: 16)),
+              const SizedBox(height: 10),
+            ],
             if (showStartSimple) ...[
               _StartSimple(links: links),
               const SizedBox(height: 12),

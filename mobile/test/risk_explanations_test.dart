@@ -222,6 +222,39 @@ void main() {
     });
   });
 
+  // ----------------------- Deep Result: "How to lower your risk" heading
+  group('Deep-Check Result: "How to lower your risk"', () {
+    setUp(() => AppFonts.useGoogleFonts = false);
+
+    /// Opens a new deep stroke result (riskFactorTotal > 0, so it has parts)
+    /// with the given risk factors.
+    Future<void> openResult(WidgetTester tester, List<RiskFactor> riskFactors) async {
+      final services = AppServices(auth: FakeAuthService(), tutorials: diskGuides());
+      final result = RiskResult(disease: Disease.stroke, percent: 12,
+          riskFactors: riskFactors, riskFactorTotal: 6);
+      await tester.pumpWidget(MaterialApp(
+        home: DeepCheckResultScreen(services: services, result: result),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('only age (no links): no empty heading', (tester) async {
+      await openResult(tester, const [RiskFactor(id: 'age', label: 'Age 70')]);
+      expect(find.text('Age 70'), findsOneWidget); // the chip is still there
+      expect(find.text('How to lower your risk'), findsNothing);
+      expect(find.byKey(const Key('lifestyleLink-0')), findsNothing);
+    });
+
+    testWidgets('a factor with links: heading and links', (tester) async {
+      await openResult(tester, const [
+        RiskFactor(id: 'age', label: 'Age 70'),
+        RiskFactor(id: 'high_bp', label: 'High blood pressure', riskIfHealthy: 8),
+      ]);
+      expect(find.text('How to lower your risk'), findsOneWidget);
+      expect(find.byKey(const Key('lifestyleLink-0')), findsOneWidget);
+    });
+  });
+
   // ------------------------------- typical angina safety note (Section 4.6.5)
   group('Deep-Check Result: typical angina note', () {
     setUp(() => AppFonts.useGoogleFonts = false);
