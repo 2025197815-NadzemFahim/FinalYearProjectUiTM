@@ -166,7 +166,7 @@ class DeepCheckForm {
                 'chest_pain_type',
                 help: Guides.chestPainEcg,
                 options: [
-                  Choice('Typical Angina', 'typical angina'),
+                  Choice('Typical Angina', RiskResult.typicalAnginaValue), // also read by the safety note
                   Choice('Atypical Angina', 'atypical angina'),
                   Choice('Non-anginal Pain', 'non-anginal'),
                   Choice('No chest pain (asymptomatic)', 'asymptomatic'),
