@@ -184,4 +184,46 @@ void main() {
     expect(d.riskFactors, isEmpty);
     expect(d.riskFactorTotal, 0);
   });
+
+  // ------------------------------- typical angina safety note (Section 4.6.5)
+  group('typical angina', () {
+    // Any heart answer will do: the flag comes from the request, not the answer
+    ApiPredictionService heartApi() => serviceWith((req) async =>
+        json({'risk_percent': 12.0, 'explanation': [], 'disclaimer': 'd'}));
+
+    test('heart WITH the stress test (/predict/deep/heart) -> typicalAngina', () async {
+      final r = await heartApi().deepCheck(Disease.heart,
+          {'chest_pain_type': 'typical angina', 'max_heart_rate': 150});
+      expect(r.withoutStressTest, isFalse);
+      expect(r.typicalAngina, isTrue);
+    });
+
+    test('heart WITHOUT the stress test (/predict/deep/heart-reduced) -> typicalAngina', () async {
+      final r = await heartApi().deepCheck(Disease.heart, {'chest_pain_type': 'typical angina'});
+      expect(r.withoutStressTest, isTrue);
+      expect(r.typicalAngina, isTrue);
+    });
+
+    test('the other chest pain types give false', () async {
+      for (final type in ['atypical angina', 'non-anginal', 'asymptomatic']) {
+        final r = await heartApi().deepCheck(Disease.heart, {'chest_pain_type': type});
+        expect(r.typicalAngina, isFalse, reason: type);
+      }
+    });
+
+    test('stroke and diabetes give false', () async {
+      for (final disease in [Disease.stroke, Disease.diabetes]) {
+        final r = await heartApi().deepCheck(disease, {'chest_pain_type': 'typical angina'});
+        expect(r.typicalAngina, isFalse, reason: disease.name);
+      }
+    });
+
+    test('the demo service sets it the same way', () async {
+      final demo = DemoPredictionService();
+      final yes = await demo.deepCheck(Disease.heart, {'chest_pain_type': 'typical angina'});
+      final no = await demo.deepCheck(Disease.heart, {'chest_pain_type': 'asymptomatic'});
+      expect(yes.typicalAngina, isTrue);
+      expect(no.typicalAngina, isFalse);
+    });
+  });
 }
