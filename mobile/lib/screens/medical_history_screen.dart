@@ -29,8 +29,13 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   late bool? _walking = _saved.difficultyWalking;
   bool _saving = false;
 
+  /// The Save button: save the medical history, then close the screen.
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return DetailsPage.showMissing(context);
+    // Some answers missing: they are marked in red, and a message says so
+    if (!_formKey.currentState!.validate()) {
+      DetailsPage.showMissing(context);
+      return;
+    }
     setState(() => _saving = true);
 
     final history = MedicalHistory(
@@ -44,9 +49,14 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
     final saved = await DetailsPage.trySave(
         context, () => widget.services.profile.saveHistory(history));
 
-    if (!mounted) return;
-    if (!saved) return setState(() => _saving = false); // stay here; the error was shown
-    Navigator.of(context).pop(true);
+    if (!mounted) {
+      return; // the screen was closed while saving
+    }
+    if (!saved) {
+      setState(() => _saving = false); // stay here; the error was shown
+      return;
+    }
+    Navigator.of(context).pop(true); // true = saved (the details flow goes on)
   }
 
   // One yes/no question; `set` stores the answer in the matching variable.

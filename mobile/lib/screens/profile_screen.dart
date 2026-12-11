@@ -26,8 +26,10 @@ import 'package:flutter/material.dart';
 import '../services/app_services.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/float_in.dart';
 import '../widgets/menu_card.dart';
 import '../widgets/phone_width.dart';
+import '../widgets/secondary_button.dart';
 import 'guides_screen.dart';
 import 'lifestyle_check_screen.dart';
 import 'medical_history_screen.dart';
@@ -42,9 +44,11 @@ class ProfileScreen extends StatelessWidget {
   final AppServices services;
   final AppUser user;
 
+  /// Open [screen] on top of the Profile tab.
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
+  /// Log out, after the user confirms it.
   Future<void> _confirmLogout(BuildContext context) async {
     // Ask first: logging out by accident is annoying.
     final yes = await showDialog<bool>(
@@ -70,7 +74,9 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = (user.displayName?.isNotEmpty ?? false) ? user.displayName! : 'User';
+    // The account's name, or "User" when it has none
+    final displayName = user.displayName;
+    final name = (displayName != null && displayName.isNotEmpty) ? displayName : 'User';
     return SafeArea(
       child: PhoneWidth(
         child: ListView(
@@ -79,7 +85,7 @@ class ProfileScreen extends StatelessWidget {
             Center(child: _ProfilePhoto(name: name)),
             const SizedBox(height: 14),
             Text(name, textAlign: TextAlign.center, style: AppFonts.body(size: 22, weight: FontWeight.w500)),
-            Text(user.email ?? '', textAlign: TextAlign.center, style: AppFonts.body(size: 13)),
+            Text(user.email ?? '', textAlign: TextAlign.center, style: AppFonts.body(size: 14)),
             const SizedBox(height: 24),
             Center(
               child: _GreyPillButton(
@@ -89,7 +95,8 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             // The details every check re-uses (asked once, editable here).
-            MenuCard(items: [
+            // The three cards float in one after another (widgets/float_in.dart).
+            FloatIn(group: 'profile', index: 0, child: MenuCard(items: [
               MenuItem(
                 key: const Key('menuMyDetails'),
                 icon: Icons.badge,
@@ -108,9 +115,9 @@ class ProfileScreen extends StatelessWidget {
                 label: 'Lifestyle check',
                 onTap: () => _open(context, LifestyleCheckScreen(services: services)),
               ),
-            ]),
+            ])),
             const SizedBox(height: 24),
-            MenuCard(items: [
+            FloatIn(group: 'profile', index: 1, child: MenuCard(items: [
               MenuItem(
                 key: const Key('menuActivity'),
                 icon: Icons.access_time_filled,
@@ -135,17 +142,17 @@ class ProfileScreen extends StatelessWidget {
                 label: 'Privacy & Security',
                 onTap: () => _open(context, PrivacyScreen(services: services, user: user)),
               ),
-            ]),
+            ])),
             const SizedBox(height: 24),
             // A separate card, so Log out stands apart like in the mockup.
-            MenuCard(items: [
+            FloatIn(group: 'profile', index: 2, child: MenuCard(items: [
               MenuItem(
                 key: const Key('logout'),
                 icon: Icons.logout,
                 label: 'Log out',
                 onTap: () => _confirmLogout(context),
               ),
-            ]),
+            ])),
           ],
         ),
       ),
@@ -167,8 +174,11 @@ class _ProfilePhoto extends StatelessWidget {
 
   /// The first letter of the first two words, in capitals. "User" -> "U".
   static String initials(String name) {
+    // The words of the name (split at spaces; no empty words)
     final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    return words.take(2).map((w) => w[0].toUpperCase()).join();
+    // The first letter of each of the first two words, in capitals
+    final letters = words.take(2).map((w) => w[0].toUpperCase());
+    return letters.join();
   }
 
   @override
@@ -181,17 +191,18 @@ class _ProfilePhoto extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: AppColors.mintCard,
-        border: Border.all(color: AppColors.darkGreen, width: 6), // ring colour/thickness
+        border: Border.all(color: AppColors.primary, width: 6), // ring colour/thickness
+        boxShadow: AppTheme.glow,
       ),
       child: Text(
         initials(name),
-        style: AppFonts.serif(size: 56, color: AppColors.darkGreen),
+        style: AppFonts.title(size: 56, color: AppColors.primaryDark),
       ),
     );
   }
 }
 
-/// The small grey rounded "Edit Profile" button.
+/// The rounded "Edit Profile" button.
 class _GreyPillButton extends StatelessWidget {
   const _GreyPillButton({required this.label, required this.onTap});
   final String label;
@@ -199,18 +210,8 @@ class _GreyPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.tileIconBg,
-      borderRadius: BorderRadius.circular(20),
-      elevation: 1,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-          child: Text(label, style: AppFonts.body(size: 13)),
-        ),
-      ),
-    );
+    // The same white pill with a teal edge as SecondaryButton, with the same
+    // float / rise / press feel.
+    return SecondaryButton(label: label, onPressed: onTap);
   }
 }

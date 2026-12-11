@@ -60,6 +60,8 @@ class TutorialTopic {
     'treadmill': Icons.directions_run,
   };
 
+  /// One guide from assets/tutorials.json. A missing optional field gets a
+  /// safe default ('' or no video) instead of crashing the Health guides.
   factory TutorialTopic.fromJson(Map<String, dynamic> json) {
     final video = json['video'];
     return TutorialTopic(
@@ -84,6 +86,7 @@ class TutorialSection {
   final String? text;          // a paragraph (optional)
   final List<String> bullets;  // bullet points (optional)
 
+  /// One section of a guide; every bullet is turned into text.
   factory TutorialSection.fromJson(Map<String, dynamic> json) {
     return TutorialSection(
       heading: json['heading'] as String? ?? '',
@@ -99,7 +102,10 @@ class TutorialVideo {
   final String title;
   final String? url; // null = not recorded yet
 
+  /// The guide's video; with no title it is simply called "Video".
   factory TutorialVideo.fromJson(Map<String, dynamic> json) {
-    return TutorialVideo(title: json['title'] as String? ?? 'Video', url: json['url'] as String?);
+    final title = json['title'] as String? ?? 'Video';
+    final url = json['url'] as String?;
+    return TutorialVideo(title: title, url: url);
   }
 }

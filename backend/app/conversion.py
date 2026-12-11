@@ -12,28 +12,37 @@ _AGE_BANDS = [(24, 1), (29, 2), (34, 3), (39, 4), (44, 5), (49, 6), (54, 7),
 
 
 def age_to_brfss(age_years: int) -> int:
+    """Age in years -> BRFSS age band 1-13."""
+    # The first band whose top age is the person's age or above
     for upper, code in _AGE_BANDS:
         if age_years <= upper:
             return code
+    # Older than every band above: 80+
     return 13
 
 
 def bmi(weight_kg: float, height_cm: float) -> float:
-    return weight_kg / (height_cm / 100) ** 2
+    """Body mass index = weight (kg) / height (m) squared."""
+    height_m = height_cm / 100
+    return weight_kg / height_m ** 2
 
 
 def heavy_drinker(drinks_per_week: float, sex: str) -> int:
     """BRFSS definition: men > 14 drinks/week, women > 7 drinks/week."""
-    return int(drinks_per_week > (14 if sex == "male" else 7))
+    limit = 14 if sex == "male" else 7
+    is_heavy = drinks_per_week > limit
+    return int(is_heavy)
 
 
 def quick_to_brfss(q) -> dict:
     """Map a QuickPredictionInput to the 19 BRFSS feature columns."""
+    body_mass_index = bmi(q.weight_kg, q.height_cm)
+    sex_code = 1 if q.sex == "male" else 0
     return {
         "HighBP": int(q.high_blood_pressure),
         "HighChol": int(q.high_cholesterol),
         "CholCheck": int(q.cholesterol_checked_last_5_years),
-        "BMI": round(bmi(q.weight_kg, q.height_cm)),   # BRFSS stores BMI as an integer
+        "BMI": round(body_mass_index),                 # BRFSS stores BMI as an integer
         "Smoker": int(q.smoked_100_cigarettes),
         "PhysActivity": int(q.physically_active_last_30_days),
         "Fruits": int(q.eats_fruit_daily),
@@ -45,7 +54,7 @@ def quick_to_brfss(q) -> dict:
         "MentHlth": q.poor_mental_health_days,         # days in the past 30
         "PhysHlth": q.poor_physical_health_days,
         "DiffWalk": int(q.difficulty_walking),
-        "Sex": 1 if q.sex == "male" else 0,            # BRFSS: 0 female, 1 male
+        "Sex": sex_code,                               # BRFSS: 0 female, 1 male
         "Age": age_to_brfss(q.age),
         "Education": q.education_level,                # 1-6
         "Income": q.income_level,                      # 1-8 (USD bands in BRFSS)

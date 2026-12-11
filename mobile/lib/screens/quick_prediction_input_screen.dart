@@ -78,14 +78,29 @@ class _QuickPredictionInputScreenState extends State<QuickPredictionInputScreen>
   void _updateBmi() {
     final kg = double.tryParse(_weight.text);
     final cm = widget.services.profile.details.value.profile.heightCm;
-    _bmi.text = (kg == null || cm == null) ? '' : ApiPayloads.bmi(kg, cm).toStringAsFixed(1);
+
+    // Both numbers known: the BMI with one decimal; otherwise leave the box empty
+    if (kg == null || cm == null) {
+      _bmi.text = '';
+    } else {
+      final bmi = ApiPayloads.bmi(kg, cm);
+      _bmi.text = bmi.toStringAsFixed(1);
+    }
   }
 
+  /// The Check button: build the request, ask the AI, open the results.
   Future<void> _check() async {
-    if (_loading || !_formKey.currentState!.validate()) return;
+    // Already checking, or a box is empty / out of range (shown in red)
+    if (_loading || !_formKey.currentState!.validate()) {
+      return;
+    }
     final services = widget.services;
+
     // Safety net: the details must be complete before a prediction can be built.
-    if (!await ensureDetailsComplete(context, services) || !mounted) return;
+    final complete = await ensureDetailsComplete(context, services);
+    if (!complete || !mounted) {
+      return;
+    }
     setState(() => _loading = true);
 
     final weight = double.parse(_weight.text);
@@ -107,11 +122,17 @@ class _QuickPredictionInputScreenState extends State<QuickPredictionInputScreen>
       results = await services.predictions.quickPredict(payload);
     } catch (e) {
       // e.g. no internet once the real backend is connected
-      if (mounted) await showErrorDialog(context, 'Prediction failed', '$e');
+      if (mounted) {
+        await showErrorDialog(context, 'Prediction failed', '$e');
+      }
     }
-    if (!mounted) return;
+    if (!mounted) {
+      return; // the screen was closed while we waited
+    }
     setState(() => _loading = false);
-    if (results == null) return;
+    if (results == null) {
+      return; // it failed (the error was shown above)
+    }
 
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => QuickPredictionResultScreen(services: services, results: results!),
@@ -134,7 +155,7 @@ class _QuickPredictionInputScreenState extends State<QuickPredictionInputScreen>
                 const Align(alignment: Alignment.centerLeft, child: AppBackButton()),
                 SavedDetailsCard(services: widget.services),
                 const SizedBox(height: 8),
-                Text('Today', style: AppFonts.serif(size: 18)),
+                Text('Today', style: AppFonts.heading(size: 18)),
                 const SizedBox(height: 12),
                 // ---- the per-check readings, two per row
                 TwoColumnGrid(
@@ -170,7 +191,7 @@ class _QuickPredictionInputScreenState extends State<QuickPredictionInputScreen>
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text('Days in the past 30 days when your mental / physical health was not good.',
-                      style: AppFonts.body(size: 12, color: AppColors.hint)),
+                      style: AppFonts.body(size: 14, color: AppColors.hint)),
                 ),
                 const SizedBox(height: 18),
                 LabeledDropdown(

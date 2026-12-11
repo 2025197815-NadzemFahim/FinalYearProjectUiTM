@@ -84,6 +84,8 @@ You get **4 models in total**: 1 for Layer 1 (all three diseases) and 3 for Laye
 Outputs:
 - `ml/models/layer1_general.joblib` — Model 1 (one file, three diseases)
 - `ml/models/layer2_heart.joblib`, `layer2_stroke.joblib`, `layer2_diabetes.joblib` — Model 2, one per disease
+  (the API loads the files listed in `MODEL_FILES` in `backend/app/main.py`; since Checkpoint 4 on
+  2026-11-25 the stroke model and the reduced heart model come from `ml/models/registry/`)
 - `ml/reports/*.json` — every metric, confusion matrix, and the per-base-learner comparison
   (`layer1_general.json` has one results block per disease)
 

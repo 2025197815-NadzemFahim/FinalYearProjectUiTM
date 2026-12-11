@@ -17,7 +17,10 @@ import '../models/tutorial.dart';
 import '../services/app_services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_back_button.dart';
+import '../widgets/float_in.dart';
 import '../widgets/phone_width.dart';
+import '../widgets/pressable.dart';
+import '../widgets/secondary_button.dart';
 import 'guide_screen.dart';
 
 class GuidesScreen extends StatefulWidget {
@@ -33,6 +36,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
   // Kept in a variable (not called inside build), so a redraw doesn't load again.
   late Future<List<TutorialTopic>> _topics = widget.services.tutorials.topics();
 
+  /// "Try again": load the guides again and redraw.
   void _retry() => setState(() => _topics = widget.services.tutorials.topics());
 
   @override
@@ -48,10 +52,10 @@ class _GuidesScreenState extends State<GuidesScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
                 children: [
                   const Align(alignment: Alignment.centerLeft, child: AppBackButton()),
-                  Text('Health guides', style: AppFonts.serif(size: 30)),
+                  Text('Health guides', style: AppFonts.heading(size: 30)),
                   const SizedBox(height: 4),
                   Text('How to take your readings, and what your results mean.',
-                      style: AppFonts.body(size: 13, color: AppColors.hint)),
+                      style: AppFonts.body(size: 14, color: AppColors.hint)),
                   const SizedBox(height: 24),
 
                   if (snapshot.hasError)
@@ -63,10 +67,15 @@ class _GuidesScreenState extends State<GuidesScreen> {
                     )
                   else
                     for (final topic in snapshot.data!) ...[
-                      _GuideCard(
-                        topic: topic,
-                        onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => GuideScreen(topic: topic))),
+                      // The first cards float in when the screen opens (widgets/float_in.dart)
+                      FloatIn(
+                        group: 'guides',
+                        index: snapshot.data!.indexOf(topic),
+                        child: _GuideCard(
+                          topic: topic,
+                          onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => GuideScreen(topic: topic))),
+                        ),
                       ),
                       const SizedBox(height: 12), // space between cards
                     ],
@@ -89,42 +98,34 @@ class _GuideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: AppTheme.softShadow,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: Key('guide-${topic.id}'),
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: AppColors.mintCard,
-                  child: Icon(topic.icon, color: AppColors.green),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(topic.title, style: AppFonts.body(size: 15, weight: FontWeight.w600)),
-                      const SizedBox(height: 2),
-                      Text(topic.summary, style: AppFonts.body(size: 12, color: AppColors.hint)),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right),
-              ],
+    // Pressable: the card floats, rises when pointed at and sinks in when
+    // pressed (widgets/pressable.dart).
+    return Pressable(
+      key: Key('guide-${topic.id}'),
+      onTap: onTap,
+      decoration: AppTheme.frostedSurface,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: AppColors.tileIconBg,
+              child: Icon(topic.icon, color: AppColors.primary),
             ),
-          ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(topic.title, style: AppFonts.heading(size: 16)),
+                  const SizedBox(height: 2),
+                  Text(topic.summary, style: AppFonts.body(size: 14, color: AppColors.hint)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.hint),
+          ],
         ),
       ),
     );
@@ -145,7 +146,7 @@ class _LoadError extends StatelessWidget {
         Text('The guides could not be opened.',
             textAlign: TextAlign.center, style: AppFonts.body(size: 14)),
         const SizedBox(height: 16),
-        OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+        SecondaryButton(label: 'Try again', onPressed: onRetry),
       ],
     );
   }

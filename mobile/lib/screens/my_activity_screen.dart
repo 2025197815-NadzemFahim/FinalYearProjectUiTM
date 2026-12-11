@@ -29,6 +29,7 @@ import '../services/app_services.dart';
 import '../theme/app_theme.dart';
 import '../utils/date_text.dart';
 import '../widgets/info_page.dart';
+import '../widgets/risk_visuals.dart';
 import 'lifestyle_check_screen.dart';
 import 'medical_history_screen.dart';
 import 'my_details_screen.dart';
@@ -81,7 +82,7 @@ class _ChecksCard extends StatelessWidget {
       children: [
         // 1. the results could not be read (and there is nothing to show)
         if (error != null && entries.isEmpty) ...[
-          Text(error, style: AppFonts.body(size: 13, color: AppColors.riskHigh)),
+          Text(error, style: AppFonts.body(size: 14, color: AppColors.riskHigh)),
           TextButton(onPressed: history.refresh, child: const Text('Try again')),
         ]
 
@@ -107,7 +108,7 @@ class _ChecksCard extends StatelessWidget {
 
         Text(
           'Quick predictions are not saved, so they are not counted here.',
-          style: AppFonts.body(size: 12, color: AppColors.hint),
+          style: AppFonts.body(size: 14, color: AppColors.hint),
         ),
       ],
     );
@@ -135,7 +136,8 @@ class _ChecksCard extends StatelessWidget {
       icon: disease.icon,
       label: disease.label,
       value: '${latest.result.percentText}%',
-      valueColor: latest.result.level.color, // green / orange / red, like History
+      valueColor: latest.result.level.color, // green / orange / red
+      valueWord: riskWord(latest.result.level), // "High risk": the word next to the colour
       note: '$count · latest: ${DateText.day(latest.date)}',
     );
   }
@@ -149,6 +151,7 @@ class _DetailsCard extends StatelessWidget {
 
   final AppServices services;
 
+  /// Open [screen] on top of My Activity.
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
@@ -166,7 +169,7 @@ class _DetailsCard extends StatelessWidget {
           icon: Icons.badge,
           label: 'My details',
           value: details.profile.isComplete ? 'Complete' : 'Not finished',
-          valueColor: details.profile.isComplete ? AppColors.green : AppColors.riskHigh,
+          valueColor: details.profile.isComplete ? AppColors.primary : AppColors.riskHigh,
           onTap: () => _open(context, MyDetailsScreen(services: services)),
         ),
         InfoRow(
@@ -174,7 +177,7 @@ class _DetailsCard extends StatelessWidget {
           icon: Icons.medical_services,
           label: 'Medical history',
           value: history.isComplete ? 'Complete' : 'Not finished',
-          valueColor: history.isComplete ? AppColors.green : AppColors.riskHigh,
+          valueColor: history.isComplete ? AppColors.primary : AppColors.riskHigh,
           note: _updated(history.updatedAt),
           onTap: () => _open(context, MedicalHistoryScreen(services: services)),
         ),
@@ -197,7 +200,7 @@ class _DetailsCard extends StatelessWidget {
       color = AppColors.riskModerate;
     } else {
       status = 'Up to date';
-      color = AppColors.green;
+      color = AppColors.primary;
       final next = lifestyle.updatedAt!.add(LifestyleAnswers.retakeAfter);
       note = '$note\nNext retake: ${DateText.day(next)}';
     }

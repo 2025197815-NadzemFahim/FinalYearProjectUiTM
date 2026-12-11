@@ -38,15 +38,19 @@ def risk(proba: np.ndarray) -> np.ndarray:
 
 
 def plot(title: str, cal: dict, dest):
+    """Draw the reliability plot (predicted % against actual %) and save it to dest."""
     pred = [b["predicted"] * 100 for b in cal["bins"]]
     actual = [b["actual"] * 100 for b in cal["bins"]]
+    # Both axes run from 0 to a little above the largest value
     top = max(max(pred), max(actual)) * 1.1
+
     fig, ax = plt.subplots(figsize=(4.5, 4.5))
     ax.plot([0, top], [0, top], ls="--", color="grey", lw=1, label="perfect calibration")
     ax.plot(pred, actual, marker="o", color="#1FA672", label="stacked ensemble")
+    plot_title = (f"{title}\nECE {cal['ece']:.3f} | Brier {cal['brier']:.3f} "
+                  f"(baseline {cal['brier_baseline']:.3f})")
     ax.set(xlim=(0, top), ylim=(0, top), xlabel="Predicted risk (%)", ylabel="Actual rate (%)",
-           title=f"{title}\nECE {cal['ece']:.3f} | Brier {cal['brier']:.3f} "
-                 f"(baseline {cal['brier_baseline']:.3f})")
+           title=plot_title)
     ax.title.set_fontsize(9)
     ax.legend(loc="upper left", fontsize=8)
     fig.tight_layout()
@@ -55,10 +59,14 @@ def plot(title: str, cal: dict, dest):
 
 
 def report(name: str, title: str, y_true, proba) -> dict:
-    y = (np.asarray(y_true) > 0).astype(int)     # any disease class counts as "has it"
+    """Calibration numbers and plot for one disease; printed and returned."""
+    has_disease = np.asarray(y_true) > 0     # any disease class counts as "has it"
+    y = has_disease.astype(int)
     cal = calibration_metrics(y, risk(proba))
     dest = FIGURES / f"{name}_reliability.png"
     plot(title, cal, dest)
+
+    # A useful model must have a lower Brier score than the baseline
     verdict = "beats" if cal["brier"] < cal["brier_baseline"] else "does NOT beat"
     print(f"\n  {title}: rate {cal['rate']:.1%}, mean predicted {cal['mean_predicted']:.1%}, "
           f"ECE {cal['ece']:.3f}, Brier {cal['brier']:.4f} ({verdict} baseline "
@@ -70,6 +78,7 @@ def report(name: str, title: str, y_true, proba) -> dict:
 
 
 def main():
+    """Read the command-line options and check the chosen models."""
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--layer1", action="store_true")
@@ -86,19 +95,22 @@ def main():
         model = joblib.load(config.MODELS / f"layer1_general{suffix}.joblib")
         _, X_te, _, Y_te = layer1_split(args.sample)
         # one predict_proba call returns one probability array per disease
-        out = {t: report(f"layer1_{t}{suffix}", f"Model 1 - {t}", Y_te[t], p)
-               for t, p in zip(config.BRFSS_TARGETS, model.predict_proba(X_te))}
+        all_proba = model.predict_proba(X_te)
+        out = {}
+        for t, p in zip(config.BRFSS_TARGETS, all_proba):
+            out[t] = report(f"layer1_{t}{suffix}", f"Model 1 - {t}", Y_te[t], p)
         dest = config.REPORTS / f"layer1_general{suffix}_calibration.json"
         dest.write_text(json.dumps(out, indent=2))
         print(f"\n  saved {dest.relative_to(config.ROOT)} ({time.time() - t0:.0f}s)")
 
     if args.layer2:
+        # "all" = every deep-check model in config.LAYER2
         names = list(config.LAYER2) if "all" in args.layer2 else args.layer2
         for name in names:
             model = joblib.load(config.MODELS / f"layer2_{name}{suffix}.joblib")
             _, X_te, _, y_te = layer2_split(name, args.sample)
-            out = report(f"layer2_{name}{suffix}", f"Deep check - {name}", y_te,
-                         model.predict_proba(X_te))
+            proba = model.predict_proba(X_te)
+            out = report(f"layer2_{name}{suffix}", f"Deep check - {name}", y_te, proba)
             dest = config.REPORTS / f"layer2_{name}{suffix}_calibration.json"
             dest.write_text(json.dumps(out, indent=2))
             print(f"  saved {dest.relative_to(config.ROOT)}")

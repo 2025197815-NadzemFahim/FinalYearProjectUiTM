@@ -71,11 +71,11 @@ silent guess).
 of them is a model input.** (Major vessels = `ca`, dropped because 66% of the data was missing.) Remove
 them from the form, or keep them only for information.
 
-## 3. Deep-Check: Heart, reduced model (H1, 7 inputs, no stress test)
+## 3. Deep-Check: Heart, reduced model (H1, 7 inputs, `POST /predict/deep/heart-reduced`)
 Same as section 2 **without** the three **T** readings (max heart rate, exercise chest pain, ST depression).
 Every remaining reading is **S, H or C**. Shown when the user ticks "I haven't done a stress test" (U4b).
-It needs a new endpoint name (e.g. `/predict/deep/heart-reduced`, so the existing contract is unchanged)
-once you approve the model at Checkpoint 4.
+The endpoint was added on 2026-11-25 after Checkpoint 4. It takes the same API fields as section 2
+minus `max_heart_rate`, `exercise_induced_angina` and `st_depression`; the full heart endpoint is unchanged.
 
 ## 4. Deep-Check: Stroke (10 inputs, `POST /predict/deep/stroke`)
 

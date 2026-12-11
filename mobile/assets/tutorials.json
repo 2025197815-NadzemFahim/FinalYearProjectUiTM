@@ -68,7 +68,7 @@
       "summary": "Where to find your total cholesterol and how to convert the units.",
       "icon": "lab",
       "usedFor": "Cholesterol Level (Heart deep check)",
-      "video": { "title": "Reading a cholesterol blood test", "url": null },
+      "video": { "title": "Foods to reduce high cholesterol naturally (British Heart Foundation)", "url": "https://www.youtube.com/watch?v=RnF3j-IvhQc" },
       "sections": [
         {
           "heading": "Where to find it",
@@ -86,7 +86,7 @@
       "summary": "Fasting blood sugar, glucose and HbA1c: what they are and the units.",
       "icon": "bloodSugar",
       "usedFor": "Fasting Blood Sugar, Blood Glucose, Average Glucose, HbA1c",
-      "video": { "title": "How to read a blood sugar test", "url": null },
+      "video": { "title": "You've got prediabetes. What now? (CDC)", "url": "https://www.youtube.com/watch?v=xh41aSPf5_M" },
       "sections": [
         {
           "heading": "Fasting blood sugar",
@@ -165,15 +165,28 @@
       "sections": [
         {
           "heading": "The percentage",
-          "text": "The AI compares your answers with patterns in large health datasets and estimates how likely the disease is for people like you. Roughly, 30% means that about 30 in 100 people with answers like yours have the disease."
+          "text": "The AI compares your answers with patterns in large health datasets and estimates how likely the disease is for people like you. Roughly, 30% means that about 30 in 100 people with answers like yours have the disease. The numbers come from the data the model learned from. The heart deep check learned from hospital patients who were sent for heart tests, so its numbers run higher. The quick diabetes percentage covers prediabetes and diabetes together."
         },
         {
           "heading": "The colours",
+          "text": "The cut-offs are different for each disease and each check, because some diseases are rare (stroke: about 4 in 100 people) and some are common (heart patients in hospital: about 55 in 100).",
           "bullets": [
-            "Green (below 30%): low risk.",
-            "Orange (30 to 60%): moderate risk.",
-            "Red (above 60%): high risk."
+            "Green: below the average for people in the data the model learned from.",
+            "Orange: in between.",
+            "Red: at or above the point where the model judges the disease likely."
           ]
+        },
+        {
+          "heading": "Risk factors",
+          "text": "\"Risk factors: 3 of 7\" is a count: you have 3 of the 7 known risk factors that this check looks at (such as age, blood pressure, BMI and smoking). It is not a percentage."
+        },
+        {
+          "heading": "What-if numbers",
+          "text": "For each risk factor you can change, the app runs the AI model again with only that reading at a healthy value. The difference shows how much that reading raises your estimate. These are estimates from the model, not a promise of what will happen."
+        },
+        {
+          "heading": "People your age",
+          "text": "The quick check compares your result with people of the same sex and age group in the survey the quick model learned from (BRFSS 2015, United States)."
         },
         {
           "heading": "It is not a diagnosis",
@@ -187,7 +200,7 @@
       "summary": "Small daily changes that lower the risk of all three diseases.",
       "icon": "heart",
       "usedFor": "Lifestyle check",
-      "video": { "title": "Five habits for a healthier heart", "url": null },
+      "video": { "title": "Diet, exercise and your heart (British Heart Foundation)", "url": "https://www.youtube.com/watch?v=0-_-JBqnhHA" },
       "sections": [
         {
           "heading": "Every week",

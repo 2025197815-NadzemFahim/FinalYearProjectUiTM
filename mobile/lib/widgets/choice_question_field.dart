@@ -14,6 +14,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'pressable.dart';
 
 class ChoiceQuestionField<T> extends FormField<T> {
   ChoiceQuestionField({
@@ -26,13 +27,17 @@ class ChoiceQuestionField<T> extends FormField<T> {
   }) : super(
           validator: (v) => v == null ? 'Please choose an answer' : null,
           builder: (state) {
+            // Any label longer than 18 letters? Then one option per line.
+            // (o.$2 = the second value of the (value, label) pair: the label)
             final long = options.any((o) => o.$2.length > 18);
+
+            // Tapping an answer
             void pick(T v) {
               state.didChange(v); // updates the field AND clears its error
               onChanged(v);
             }
 
-            final selectedColor = AppColors.green.withValues(alpha: 0.15);
+            final selectedColor = AppColors.primary.withValues(alpha: 0.15);
             return Padding(
               padding: const EdgeInsets.only(bottom: 18),
               child: Column(
@@ -41,7 +46,7 @@ class ChoiceQuestionField<T> extends FormField<T> {
                   Text(question, style: AppFonts.body(size: 15, weight: FontWeight.w600)),
                   if (hint != null) ...[
                     const SizedBox(height: 2),
-                    Text(hint, style: AppFonts.body(size: 12, color: AppColors.hint)),
+                    Text(hint, style: AppFonts.body(size: 14, color: AppColors.hint)),
                   ],
                   const SizedBox(height: 8),
                   if (long)
@@ -49,28 +54,31 @@ class ChoiceQuestionField<T> extends FormField<T> {
                     for (final (value, label) in options)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 6),
-                        child: Material(
-                          color: state.value == value ? selectedColor : Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            side: BorderSide(
-                                color: state.value == value ? AppColors.green : AppColors.divider),
+                        // Pressable: the option floats, rises when pointed at, sinks in
+                        // when pressed and gives a light "click" on a phone.
+                        child: Pressable(
+                          onTap: () => pick(value),
+                          selected: state.value == value,
+                          decoration: BoxDecoration(
+                            color: state.value == value ? selectedColor : AppColors.field,
+                            border: Border.all(
+                                color: state.value == value ? AppColors.primary : AppColors.divider),
                           ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(10),
-                            onTap: () => pick(value),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                              child: Row(children: [
-                                Icon(state.value == value
-                                        ? Icons.radio_button_checked
-                                        : Icons.radio_button_unchecked,
-                                    size: 20,
-                                    color: state.value == value ? AppColors.green : AppColors.hint),
-                                const SizedBox(width: 10),
-                                Expanded(child: Text(label, style: AppFonts.body(size: 14))),
-                              ]),
-                            ),
+                          borderRadius: AppTheme.radiusSmall,
+                          shadows: AppTheme.tileShadows,
+                          pressScale: AppTheme.pressScaleSmall,
+                          haptic: TapHaptic.selection,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                            child: Row(children: [
+                              Icon(state.value == value
+                                      ? Icons.radio_button_checked
+                                      : Icons.radio_button_unchecked,
+                                  size: 20,
+                                  color: state.value == value ? AppColors.primary : AppColors.hint),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(label, style: AppFonts.body(size: 14))),
+                            ]),
                           ),
                         ),
                       )
@@ -78,22 +86,30 @@ class ChoiceQuestionField<T> extends FormField<T> {
                     // Short answers: chips side by side (Wrap moves to a new line if needed).
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       for (final (value, label) in options)
-                        ChoiceChip(
-                          label: Text(label),
+                        // A pill chip with the same float / press feel (Pressable).
+                        Pressable(
+                          onTap: () => pick(value),
                           selected: state.value == value,
-                          selectedColor: selectedColor,
-                          side: BorderSide(
-                              color: state.value == value ? AppColors.green : AppColors.divider),
-                          labelStyle: AppFonts.body(size: 14),
-                          showCheckmark: false,
-                          onSelected: (_) => pick(value),
+                          decoration: BoxDecoration(
+                            color: state.value == value ? selectedColor : AppColors.field,
+                            border: Border.all(
+                                color: state.value == value ? AppColors.primary : AppColors.divider),
+                          ),
+                          borderRadius: AppTheme.radiusButton, // pill
+                          shadows: AppTheme.tileShadows,
+                          pressScale: AppTheme.pressScaleSmall,
+                          haptic: TapHaptic.selection,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                            child: Text(label, style: AppFonts.body(size: 15)),
+                          ),
                         ),
                     ]),
                   if (state.hasError)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(state.errorText!,
-                          style: AppFonts.body(size: 12, color: Colors.redAccent)),
+                          style: AppFonts.body(size: 14, color: AppColors.error)),
                     ),
                 ],
               ),

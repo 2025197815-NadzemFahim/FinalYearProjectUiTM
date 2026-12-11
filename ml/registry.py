@@ -40,17 +40,25 @@ COLUMNS = ["timestamp", "kind", "disease", "role", "algorithm", "dataset_version
 # ---------------------------------------------------------------- facts recorded in every row
 def dataset_md5(disease: str) -> str:
     """Fingerprint of the raw data file: proves which data a model learned from."""
-    return hashlib.md5(Path(config.LAYER2[disease]["file"]).read_bytes()).hexdigest()[:12]
+    path = Path(config.LAYER2[disease]["file"])
+    data = path.read_bytes()
+    digest = hashlib.md5(data).hexdigest()
+    return digest[:12]
 
 
 def git_commit() -> str:
     """Short code version; '+dirty' means there were uncommitted changes when it ran."""
     try:
-        sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=config.ROOT,
-                             capture_output=True, text=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "ml/"], cwd=config.ROOT,
-                               capture_output=True, text=True).stdout.strip()
-        return sha + ("+dirty" if dirty else "")
+        sha_result = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=config.ROOT,
+                                    capture_output=True, text=True)
+        sha = sha_result.stdout.strip()
+        # Any uncommitted change inside ml/ makes the run "dirty"
+        status_result = subprocess.run(["git", "status", "--porcelain", "ml/"], cwd=config.ROOT,
+                                       capture_output=True, text=True)
+        dirty = status_result.stdout.strip()
+        if dirty:
+            return sha + "+dirty"
+        return sha
     except OSError:
         return "unknown"
 
@@ -58,15 +66,21 @@ def git_commit() -> str:
 def rel(path) -> str:
     """Path relative to the repo when inside it (portable), else absolute."""
     path = Path(path)
-    return str(path.relative_to(config.ROOT)) if path.is_relative_to(config.ROOT) else str(path)
+    if path.is_relative_to(config.ROOT):
+        return str(path.relative_to(config.ROOT))
+    return str(path)
 
 
 def _r(v):
-    return "" if v is None else round(float(v), 4)
+    """A score rounded to 4 decimals for the CSV; None becomes an empty cell."""
+    if v is None:
+        return ""
+    return round(float(v), 4)
 
 
 # ---------------------------------------------------------------- reading and writing the CSV
 def read() -> list[dict]:
+    """Every row of the registry, as dicts (an empty list if there is no file yet)."""
     if not REGISTRY.exists():
         return []
     with open(REGISTRY, newline="", encoding="utf8") as f:
@@ -74,6 +88,7 @@ def read() -> list[dict]:
 
 
 def _write(rows: list[dict]):
+    """Rewrite the whole registry file with these rows."""
     with open(REGISTRY, "w", newline="", encoding="utf8") as f:
         w = csv.DictWriter(f, fieldnames=COLUMNS)
         w.writeheader()
@@ -81,20 +96,36 @@ def _write(rows: list[dict]):
 
 
 def _append(row: dict):
+    """Add one row at the end of the registry (the header too, if the file is new)."""
     new = not REGISTRY.exists()
     with open(REGISTRY, "a", newline="", encoding="utf8") as f:
         w = csv.DictWriter(f, fieldnames=COLUMNS)
         if new:
             w.writeheader()
+        # Columns this row doesn't have are left empty
         w.writerow({c: row.get(c, "") for c in COLUMNS})
 
 
 def _base_row(kind, disease, role, params, seed, note) -> dict:
-    return {"timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), "kind": kind, "disease": disease,
-            "role": role, "algorithm": ALGORITHM,
-            "dataset_version": config.DATASET_VERSIONS[disease], "dataset_md5": dataset_md5(disease),
-            "seed": seed, "git_commit": git_commit(),
-            "params": json.dumps(params or {}, sort_keys=True), "note": note or ""}
+    """The columns every kind of row has: when, what, which data, which code."""
+    # No settings or note given -> store {} and an empty note
+    if not params:
+        params = {}
+    if not note:
+        note = ""
+    return {
+        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "kind": kind,
+        "disease": disease,
+        "role": role,
+        "algorithm": ALGORITHM,
+        "dataset_version": config.DATASET_VERSIONS[disease],
+        "dataset_md5": dataset_md5(disease),
+        "seed": seed,
+        "git_commit": git_commit(),
+        "params": json.dumps(params, sort_keys=True),
+        "note": note,
+    }
 
 
 # ---------------------------------------------------------------- the three things you call
@@ -115,12 +146,16 @@ def save_final(model, disease, role, params, cv_f1, cv_f1_sd=None, cv_roc_auc=No
     name = (f"layer2_{disease}_{role}_{ALGORITHM}_{config.DATASET_VERSIONS[disease]}"
             f"_f1-{cv_f1:.3f}_{stamp}")
     path = MODEL_DIR / f"{name}.joblib"
+
+    # Never overwrite a file: add -2, -3, ... to the name until it is new
     k = 2
     while path.exists():                      # two saves in the same minute
         path = MODEL_DIR / f"{name}-{k}.joblib"
         k += 1
     joblib.dump(model, path, compress=3)
-    test = test or {}
+
+    if not test:
+        test = {}
     row = _base_row("final", disease, role, params, seed, note)
     row.update(cv_f1=_r(cv_f1), cv_f1_sd=_r(cv_f1_sd), cv_roc_auc=_r(cv_roc_auc),
                test_f1=_r(test.get("f1")), test_roc_auc=_r(test.get("roc_auc")),
@@ -134,14 +169,22 @@ def save_final(model, disease, role, params, cv_f1, cv_f1_sd=None, cv_roc_auc=No
 def mark_best(disease, role):
     """Best = highest cross-validation F1 among the FINAL models of this disease and role."""
     rows = read()
-    finals = [r for r in rows if r["kind"] == "final" and r["disease"] == disease
-              and r["role"] == role and r["cv_f1"]]
+
+    # The final models of this disease and role that have a CV F1
+    finals = []
+    for r in rows:
+        if r["kind"] == "final" and r["disease"] == disease and r["role"] == role and r["cv_f1"]:
+            finals.append(r)
     if not finals:
         return
+
     winner = max(finals, key=lambda r: float(r["cv_f1"]))
     for r in rows:
         if r["disease"] == disease and r["role"] == role and r["kind"] == "final":
-            r["best"] = "yes" if r is winner else ""
+            if r is winner:
+                r["best"] = "yes"
+            else:
+                r["best"] = ""
     _write(rows)
 
 
@@ -151,9 +194,12 @@ def register_baselines():
     for disease in config.LAYER2:
         path = config.MODELS / f"layer2_{disease}.joblib"
         relpath = rel(path)
+        # Skip models that don't exist or are already registered
         if not path.exists() or relpath in existing:
             continue
-        report = json.loads((config.REPORTS / f"layer2_{disease}.json").read_text())
+
+        report_path = config.REPORTS / f"layer2_{disease}.json"
+        report = json.loads(report_path.read_text())
         ens = report["results"]["stacked_ensemble"]
         row = _base_row("baseline", disease, "full", {}, config.RANDOM_STATE,
                         "model the API uses today; config.py settings")
@@ -164,15 +210,29 @@ def register_baselines():
 
 
 # ---------------------------------------------------------------- command line
+def _cell(column, value):
+    """One table cell: timestamp 16 characters wide, name in full, others 12 wide."""
+    if column == "timestamp":
+        return f"{str(value)[:16]:>16s}"
+    elif column == "name":
+        return value
+    else:
+        return f"{str(value)[:12]:>12s}"
+
+
 def _show(rows):
+    """Print the rows as a table."""
     cols = ["timestamp", "kind", "disease", "role", "cv_f1", "cv_roc_auc", "test_f1",
             "test_roc_auc", "best", "name"]
-    print("  ".join(f"{c:>16s}" if c == "timestamp" else f"{c:>12s}" if c != "name" else c for c in cols))
+    header = [_cell(c, c) for c in cols]
+    print("  ".join(header))
     for r in rows:
-        print("  ".join(f"{str(r[c])[:16]:>16s}" if c == "timestamp" else f"{str(r[c])[:12]:>12s}" if c != "name" else r[c] for c in cols))
+        cells = [_cell(c, r[c]) for c in cols]
+        print("  ".join(cells))
 
 
 def main():
+    """Read the command-line options and list or register models."""
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["list", "best", "baselines"])
@@ -181,11 +241,16 @@ def main():
     if args.action == "baselines":
         register_baselines()
         return
+
+    # Keep only the rows asked for
     rows = [r for r in read() if not args.disease or r["disease"] == args.disease]
     if args.action == "best":
         rows = [r for r in rows if r["best"] == "yes"]
     if not rows:
-        print("  registry is empty" if not read() else "  no matching rows")
+        if not read():
+            print("  registry is empty")
+        else:
+            print("  no matching rows")
         return
     _show(rows)
 

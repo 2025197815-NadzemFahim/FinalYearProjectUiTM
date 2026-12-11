@@ -38,21 +38,29 @@ class _EmulatorCredential(credentials.Base):
     """The Admin SDK insists on a credential; the emulator accepts an anonymous one."""
 
     def get_credential(self):
+        """An empty (anonymous) Google credential."""
         return google.auth.credentials.AnonymousCredentials()
 
 
 def init_db() -> bool:
     """Connect once at startup. Returns True if a database is available."""
     global _db
+    # Already connected
     if _db is not None:
         return True
+
+    # Pick the connection from the environment variables (see the top of this file)
     if os.getenv("FIRESTORE_EMULATOR_HOST"):
-        cred, mode = _EmulatorCredential(), f"emulator at {os.environ['FIRESTORE_EMULATOR_HOST']}"
+        cred = _EmulatorCredential()
+        mode = f"emulator at {os.environ['FIRESTORE_EMULATOR_HOST']}"
     elif os.getenv("FIREBASE_CREDENTIALS"):
-        cred, mode = credentials.Certificate(os.environ["FIREBASE_CREDENTIALS"]), "Firebase project"
+        cred = credentials.Certificate(os.environ["FIREBASE_CREDENTIALS"])
+        mode = "Firebase project"
     else:
         print("Database: disabled (set FIRESTORE_EMULATOR_HOST or FIREBASE_CREDENTIALS)", file=sys.stderr)
         return False
+
+    # The Firebase app can only be set up once per process
     if not firebase_admin._apps:
         firebase_admin.initialize_app(cred, {"projectId": PROJECT_ID})
     _db = firestore.client()
@@ -62,13 +70,21 @@ def init_db() -> bool:
 
 
 def enabled() -> bool:
+    """True when init_db() has connected to a database."""
     return _db is not None
 
 
 def _require():
+    """The database client; an error if init_db() hasn't connected yet."""
     if _db is None:
         raise RuntimeError("Database is not connected - call init_db() first.")
     return _db
+
+
+def _user_doc(uid):
+    """Reference to the document users/{uid}."""
+    users = _require().collection(USERS)
+    return users.document(uid)
 
 
 # ---------------------------------------------------------------- User
@@ -88,26 +104,47 @@ def create_user_profile(uid, user_name, user_email, date_of_birth: date, user_se
     dob = datetime(date_of_birth.year, date_of_birth.month, date_of_birth.day, tzinfo=MALAYSIA)
     doc = {"userName": user_name, "userEmail": user_email, "userSex": user_sex,
            "dateOfBirth": dob, "contactNumber": contact_number,
-           "userCreate_at": firestore.SERVER_TIMESTAMP, **(details or {})}
-    _require().collection(USERS).document(uid).set(doc)
+           "userCreate_at": firestore.SERVER_TIMESTAMP}
+    # Add the answer maps, if any were given
+    if details:
+        doc.update(details)
+    _user_doc(uid).set(doc)
     return get_user(uid)
 
 
 def age_from_birth(dob: datetime, today: date | None = None) -> int:
     """Whole years: one less if this year's birthday hasn't come yet (same as the app)."""
     born = dob.astimezone(MALAYSIA).date()
-    today = today or datetime.now(MALAYSIA).date()
-    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+    if not today:
+        today = datetime.now(MALAYSIA).date()
+    years = today.year - born.year
+
+    # Compare (month, day): is this year's birthday still ahead?
+    birthday_not_yet = (today.month, today.day) < (born.month, born.day)
+    if birthday_not_yet:
+        years = years - 1
+    return years
+
+
+def _with_id(snap) -> dict:
+    """A user document as a dict, with its document id added first as userID."""
+    user = {"userID": snap.id}
+    user.update(snap.to_dict())
+    return user
 
 
 def get_user(uid) -> dict | None:
-    snap = _require().collection(USERS).document(uid).get()
-    return {"userID": snap.id, **snap.to_dict()} if snap.exists else None
+    """One user's profile (with userID), or None if there is no such user."""
+    snap = _user_doc(uid).get()
+    if not snap.exists:
+        return None
+    return _with_id(snap)
 
 
 def list_users(limit=100) -> list[dict]:
-    return [{"userID": s.id, **s.to_dict()}
-            for s in _require().collection(USERS).limit(limit).stream()]
+    """Up to `limit` user profiles (each with userID)."""
+    query = _require().collection(USERS).limit(limit)
+    return [_with_id(snap) for snap in query.stream()]
 
 
 # ---------------------------------------------------------------- DeepCheckResult
@@ -121,7 +158,15 @@ def save_deep_check(uid, disease_type, disease_input: dict, risk_percentage,
     """
     if disease_type not in DISEASE_TYPES:
         raise ValueError(f"diseaseType must be one of {DISEASE_TYPES}")
-    ref = _require().collection(USERS).document(uid).collection(RESULTS).document()
+
+    # A new, empty document in users/{uid}/deepCheckResults (Firestore picks the id)
+    results = _user_doc(uid).collection(RESULTS)
+    ref = results.document()
+
+    # The inputs, with their own id first
+    input_doc = {"inputID": uuid.uuid4().hex}
+    input_doc.update(disease_input)
+
     ref.set({
         "resultID": ref.id,
         "userID": uid,
@@ -130,30 +175,37 @@ def save_deep_check(uid, disease_type, disease_input: dict, risk_percentage,
         "explanation_text": list(explanation),
         "created_at": firestore.SERVER_TIMESTAMP,
         "modelName": model_name,
-        "diseaseInput": {"inputID": uuid.uuid4().hex, **disease_input},
+        "diseaseInput": input_doc,
     })
     return ref.id
 
 
 def list_deep_checks(uid, disease_type=None, limit=50) -> list[dict]:
     """FR-10 View Prediction History: newest first, optionally one disease only."""
-    q = _require().collection(USERS).document(uid).collection(RESULTS)
+    query = _user_doc(uid).collection(RESULTS)
+    # Only one disease, if asked
     if disease_type:
-        q = q.where(filter=firestore.FieldFilter("diseaseType", "==", disease_type))
-    q = q.order_by("created_at", direction=firestore.Query.DESCENDING).limit(limit)
-    return [s.to_dict() for s in q.stream()]
+        disease_filter = firestore.FieldFilter("diseaseType", "==", disease_type)
+        query = query.where(filter=disease_filter)
+    # Newest first, at most `limit` results
+    query = query.order_by("created_at", direction=firestore.Query.DESCENDING)
+    query = query.limit(limit)
+    return [snap.to_dict() for snap in query.stream()]
 
 
 def get_deep_check(uid, result_id) -> dict | None:
-    snap = (_require().collection(USERS).document(uid)
-            .collection(RESULTS).document(result_id).get())
-    return snap.to_dict() if snap.exists else None
+    """One saved result of this user, or None if it isn't there."""
+    result_ref = _user_doc(uid).collection(RESULTS).document(result_id)
+    snap = result_ref.get()
+    if not snap.exists:
+        return None
+    return snap.to_dict()
 
 
 def delete_user_data(uid):
     """Remove a user's profile and all their results (tests / reset tools)."""
-    db = _require()
-    user = db.collection(USERS).document(uid)
-    for s in user.collection(RESULTS).stream():
-        s.reference.delete()
+    user = _user_doc(uid)
+    # Results first: deleting a document does not delete its sub-collections
+    for snap in user.collection(RESULTS).stream():
+        snap.reference.delete()
     user.delete()

@@ -31,8 +31,11 @@ const generalHealthOptions = ['Excellent', 'Very good', 'Good', 'Fair', 'Poor'];
 
 class ApiPayloads {
   // ------------------------------------------------------------ small mappings
-  static double bmi(double weightKg, double heightCm) =>
-      weightKg / ((heightCm / 100) * (heightCm / 100));
+  /// Body mass index: the weight (kg) divided by the height (m) squared.
+  static double bmi(double weightKg, double heightCm) {
+    final heightM = heightCm / 100;
+    return weightKg / (heightM * heightM);
+  }
 
   /// Table E (education): BRFSS code 1-6. SPM -> 4 (completes secondary school, E1).
   static int educationCode(Education e) => switch (e) {
@@ -44,6 +47,7 @@ class ApiPayloads {
         Education.degree => 6,
       };
 
+  /// The stroke model's spelling of the work type.
   static String workTypeValue(WorkType w) => switch (w) {
         WorkType.private => 'Private',
         WorkType.selfEmployed => 'Self-employed',
@@ -51,15 +55,30 @@ class ApiPayloads {
         WorkType.neverWorked => 'Never_worked',
       };
 
+  /// The stroke model's spelling of the residence type.
   static String residenceValue(Residence r) => r == Residence.urban ? 'Urban' : 'Rural';
 
   /// Stroke model smoking_status (the four clear rows; never "Unknown").
-  static String strokeSmoking(LifestyleAnswers l) =>
-      l.smokesNow! ? 'smokes' : (l.smoked100! ? 'formerly smoked' : 'never smoked');
+  static String strokeSmoking(LifestyleAnswers l) {
+    if (l.smokesNow!) {
+      return 'smokes';
+    } else if (l.smoked100!) {
+      return 'formerly smoked';
+    } else {
+      return 'never smoked';
+    }
+  }
 
   /// Diabetes model smoking_history (never "not current", "ever" or "No Info").
-  static String diabetesSmoking(LifestyleAnswers l) =>
-      l.smokesNow! ? 'current' : (l.smoked100! ? 'former' : 'never');
+  static String diabetesSmoking(LifestyleAnswers l) {
+    if (l.smokesNow!) {
+      return 'current';
+    } else if (l.smoked100!) {
+      return 'former';
+    } else {
+      return 'never';
+    }
+  }
 
   // -------------------------------------------------------------------- income
   /// Share of BRFSS households at or below each income band 1..8 (from the training
@@ -100,29 +119,41 @@ class ApiPayloads {
   ///   RM 6,500 -> 46% of Malaysian households earn this or less -> band 6 (33.0-47.3%)
   static int incomeBand(double monthlyRm) {
     final share = _malaysianShareAtOrBelow(monthlyRm);
+
+    // The first BRFSS band whose share reaches the user's position
     for (var band = 0; band < brfssCumulativeShare.length; band++) {
-      if (share <= brfssCumulativeShare[band]) return band + 1;
+      if (share <= brfssCumulativeShare[band]) {
+        return band + 1; // the list starts at 0, the bands at 1
+      }
     }
     return 8;
   }
 
+  /// The share (0-1) of Malaysian households that earn [rm] a month or less.
   static double _malaysianShareAtOrBelow(double rm) {
-    var (prevRm, prevShare) = (0.0, 0.0);
+    // The DOSM point before the current one (starts at RM 0, 0%)
+    var prevRm = 0.0;
+    var prevShare = 0.0;
+
     for (final (limitRm, share) in dosmIncomePercentiles) {
       if (rm <= limitRm) {
-        // straight line between the two DOSM points around the user's income
+        // straight line between the two DOSM points around the user's income:
+        // t = how far along the line the income is (0 = prevRm, 1 = limitRm)
         final t = limitRm == prevRm ? 1.0 : (rm - prevRm) / (limitRm - prevRm);
         return prevShare + t * (share - prevShare);
       }
-      (prevRm, prevShare) = (limitRm, share);
+      prevRm = limitRm;
+      prevShare = share;
     }
-    return 1.0;
+    return 1.0; // above the last point (P90)
   }
 
   // ------------------------------------------------------------ request bodies
   /// POST /predict/quick: all 20 fields of QuickPredictionInput.
   static Map<String, Object> quick(UserDetails d, QuickCheckAnswers c, DateTime now) {
-    final p = d.profile, h = d.history, l = d.lifestyle;
+    final p = d.profile;
+    final h = d.history;
+    final l = d.lifestyle;
     return {
       'age': p.ageOn(now)!,
       'sex': p.sex!,
@@ -153,12 +184,24 @@ class ApiPayloads {
   /// Heart without the 3 stress-test keys = the reduced heart model (H1).
   static Map<String, Object> deep(Disease disease, UserDetails d, Map<String, Object> form,
       DateTime now) {
-    final p = d.profile, h = d.history, l = d.lifestyle;
+    final p = d.profile;
+    final h = d.history;
+    final l = d.lifestyle;
+
+    // Every model gets the age and sex
     final base = <String, Object>{'age': p.ageOn(now)!, 'sex': p.sex!};
-    double bmiFromForm() => bmi((form['weight_kg'] as num).toDouble(), p.heightCm!);
+
+    // BMI from the weight typed in the form and the saved height. A small local
+    // function, so it only runs for stroke and diabetes (the heart form has no weight).
+    double bmiFromForm() {
+      final weightKg = (form['weight_kg'] as num).toDouble();
+      return bmi(weightKg, p.heightCm!);
+    }
+
     return switch (disease) {
       Disease.heart => {
           ...base,
+          // every form answer as it is, except the raw sugar number
           for (final e in form.entries)
             if (e.key != 'fasting_blood_sugar_mg_dl') e.key: e.value,
           // the model was trained on "fasting blood sugar > 120 mg/dL", a yes/no
