@@ -179,6 +179,12 @@ abstract class PredictionService {
     return [risk, if (bullets.isNotEmpty) bullets, disclaimer].join('\n\n');
   }
 
+  /// Did the person choose Typical Angina in a HEART deep check? (Both heart
+  /// models: with and without the stress test.) Used by the real and the demo
+  /// service, so the rule is written once.
+  static bool choseTypicalAngina(Disease disease, Map<String, Object> request) =>
+      disease == Disease.heart && request['chest_pain_type'] == RiskResult.typicalAnginaValue;
+
   /// The first paragraph of a deep-check result: the % and how it compares.
   /// (The Deep-Check Result screen shows it above the risk factors and notes.)
   static String riskParagraph(RiskResult r) =>
@@ -262,6 +268,8 @@ class ApiPredictionService implements PredictionService {
     // which has its own endpoint: /predict/deep/heart-reduced (7 readings)
     final withoutStressTest =
         disease == Disease.heart && !request.containsKey('max_heart_rate');
+    // Typical angina chosen -> the result screen adds a "see a doctor" note
+    final typicalAngina = PredictionService.choseTypicalAngina(disease, request);
 
     final String path;
     if (withoutStressTest) {
@@ -295,6 +303,7 @@ class ApiPredictionService implements PredictionService {
       percent: result.percent,
       explanation: PredictionService.explainWithNotes(result, notes, disclaimer: disclaimer),
       withoutStressTest: withoutStressTest,
+      typicalAngina: typicalAngina,
       riskFactors: factors,
       riskFactorTotal: total,
       notes: notes, // the same notes, kept as a list for the result screen's bullets
@@ -437,7 +446,10 @@ class DemoPredictionService implements PredictionService {
     // Heart without the stress-test readings: marked like the real reduced check
     final withoutStressTest =
         disease == Disease.heart && !request.containsKey('max_heart_rate');
+    // Typical angina chosen: the demo shows the safety note too
+    final typicalAngina = PredictionService.choseTypicalAngina(disease, request);
     return RiskResult(disease: disease, percent: percent, withoutStressTest: withoutStressTest,
+        typicalAngina: typicalAngina,
         riskFactors: factors, riskFactorTotal: total, notes: notes);
   }
 }

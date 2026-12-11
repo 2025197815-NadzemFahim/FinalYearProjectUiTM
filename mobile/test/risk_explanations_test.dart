@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:chronic_disease_app/models/disease.dart';
 import 'package:chronic_disease_app/models/lifestyle_links.dart';
+import 'package:chronic_disease_app/screens/deep_check_result_screen.dart';
 import 'package:chronic_disease_app/screens/quick_prediction_result_screen.dart';
 import 'package:chronic_disease_app/services/app_services.dart';
 import 'package:chronic_disease_app/services/prediction_service.dart';
@@ -218,6 +219,35 @@ void main() {
       expect(find.byKey(const Key('startSimple')), findsOneWidget);
       expect(find.byKey(const Key('lifestyleLink-3')), findsOneWidget);
       expect(find.byKey(const Key('lifestyleLink-4')), findsNothing); // never a 5th
+    });
+  });
+
+  // ------------------------------- typical angina safety note (Section 4.6.5)
+  group('Deep-Check Result: typical angina note', () {
+    setUp(() => AppFonts.useGoogleFonts = false);
+
+    Future<void> openResult(WidgetTester tester, {required bool typicalAngina}) async {
+      final services = AppServices(auth: FakeAuthService(), tutorials: diskGuides());
+      // 12% heart without the stress test = green (low), where the note matters most
+      final result = RiskResult(disease: Disease.heart, percent: 12,
+          withoutStressTest: true, typicalAngina: typicalAngina);
+      await tester.pumpWidget(MaterialApp(
+        home: DeepCheckResultScreen(services: services, result: result),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shown for typical angina, even when the result is low (green)', (tester) async {
+      await openResult(tester, typicalAngina: true);
+      expect(find.text('Low risk'), findsOneWidget); // the % and colour do not change
+      expect(find.byKey(const Key('typicalAnginaNote')), findsOneWidget);
+      expect(find.text(RiskResult.typicalAnginaTitle), findsOneWidget);
+      expect(find.text(RiskResult.typicalAnginaEmergency), findsOneWidget);
+    });
+
+    testWidgets('not shown for other chest pain', (tester) async {
+      await openResult(tester, typicalAngina: false);
+      expect(find.byKey(const Key('typicalAnginaNote')), findsNothing);
     });
   });
 }
