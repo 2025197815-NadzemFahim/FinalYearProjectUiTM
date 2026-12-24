@@ -40,8 +40,12 @@ MODELS: dict = {}
 #                         SMOTE-Tomek off). The older ml/models/layer2_stroke.joblib is
 #                         kept, so switching back is a one-line change here.
 #   layer2_heart_reduced  the heart model without the 3 stress-test readings (H1)
+# Semester break (2026-12-24) approved a smaller Model 1 (ml/train_general_small.py):
+#   layer1_general        one tuned ensemble per disease (ml/general_model.py), 100 MB
+#                         instead of 570 MB. The older ml/models/layer1_general.joblib is
+#                         kept, so switching back is a one-line change here.
 MODEL_FILES = {
-    "layer1_general": "layer1_general.joblib",
+    "layer1_general": "layer1_general_small.joblib",
     "layer2_heart": "layer2_heart.joblib",
     "layer2_heart_reduced": ("registry/layer2_heart_reduced_stack-xgb-rf-knn-lgbm"
                              "_uci-v1_f1-0.817_20261119-2232.joblib"),
