@@ -11,8 +11,9 @@ os.environ.setdefault("MODEL_SUFFIX", "_dev900")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.app import schemas  # noqa: E402
+from backend.app.conversion import quick_to_nhanes  # noqa: E402
 from backend.app.main import MODELS, app  # noqa: E402
-from ml import config  # noqa: E402
+from ml import config, prediabetes_data  # noqa: E402
 from ml.data import prepare_features  # noqa: E402
 
 QUICK = dict(age=52, sex="male", weight_kg=88, height_cm=170, high_blood_pressure=True,
@@ -85,6 +86,55 @@ def check_quick_extras(results: list):
     print("  OK  /predict/quick risk factors, notes and same-age comparison")
 
 
+def check_hba1c_estimate(c, results: list):
+    """The diabetes result carries the HbA1c estimate: the model's own answer for the
+    mapped inputs, and every value the app can send is one the model saw in training."""
+    model = MODELS["prediabetes_nolab"]
+
+    # Only the diabetes result has it
+    estimate = None
+    for item in results:
+        if item["disease"] == "diabetes":
+            estimate = item["hba1c_estimate"]
+        else:
+            assert "hba1c_estimate" not in item, item["disease"]
+
+    # The same row the endpoint builds (conversion.py quick_to_nhanes)
+    row = quick_to_nhanes(schemas.QuickPredictionInput(**QUICK))
+    X = prepare_features(pd.DataFrame([row]), prediabetes_data.NUMERIC, prediabetes_data.CATEGORICAL)
+    proba = float(model.predict_proba(X)[0, 1])
+    assert estimate["risk_percent"] == round(proba * 100, 1), (estimate, proba)
+    assert estimate["higher_chance"] == (proba >= model.thresholds_["stacked_ensemble"]), estimate
+    assert estimate["note"], estimate
+
+    # Every category the app can send must be one the model learned (sex, and 0/1 answers)
+    categorical_steps = model.preprocessor_.named_transformers_["cat"]
+    enc = categorical_steps.named_steps["onehot"]
+    for feature, categories in zip(model.categorical, enc.categories_):
+        if feature == "sex":
+            allowed = set(typing.get_args(schemas.Sex))
+        else:
+            allowed = {"0", "1"}
+        assert allowed <= set(categories), (feature, allowed - set(categories))
+    # Every education level the API accepts (1-6) has an NHANES level
+    assert set(prediabetes_data.APP_TO_NHANES_EDUCATION) == set(range(1, 7))
+
+    # Ages over 80 are read as 80 (NHANES writes everyone older than 80 as 80)
+    older = []
+    for age in (80, 95):
+        answer = c.post("/predict/quick", json=dict(QUICK, age=age)).json()
+        for item in answer["results"]:
+            if item["disease"] == "diabetes":
+                older.append(item["hba1c_estimate"]["risk_percent"])
+    assert older[0] == older[1], older
+
+    if estimate["higher_chance"]:
+        side = "higher chance"
+    else:
+        side = "lower chance"
+    print(f"  OK  HbA1c estimate on the diabetes result -> {estimate['risk_percent']}% ({side})")
+
+
 def check_same_risk_alone(c):
     """The heart risk from the API equals the model's risk for the readings alone."""
     answer = c.post("/predict/deep/heart", json=HEART).json()
@@ -101,11 +151,11 @@ def check_same_risk_alone(c):
 def main():
     """Call every endpoint once and check the answers."""
     with TestClient(app) as c:
-        # Health: all five models are loaded (the reduced heart model has no dev
-        # version, so it loads its normal file even when MODEL_SUFFIX is set)
+        # Health: all six models are loaded (the reduced heart and prediabetes models
+        # have no dev version, so they load their normal file even when MODEL_SUFFIX is set)
         h = c.get("/health").json()
         expected_models = ["layer1_general", "layer2_diabetes", "layer2_heart",
-                           "layer2_heart_reduced", "layer2_stroke"]
+                           "layer2_heart_reduced", "layer2_stroke", "prediabetes_nolab"]
         assert h["models_loaded"] == expected_models, h
         print(f"  OK  /health -> {len(h['models_loaded'])} models")
         check_categories_match_models()
@@ -119,6 +169,7 @@ def main():
         pairs = [(x["disease"], x["risk_percent"]) for x in res]
         print("  OK  /predict/quick ->", pairs)
         check_quick_extras(res)
+        check_hba1c_estimate(c, res)
 
         # Each deep check: works, and the risk is a percentage
         for path, body in [("heart", HEART), ("heart-reduced", HEART_REDUCED),

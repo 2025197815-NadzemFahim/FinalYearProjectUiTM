@@ -185,6 +185,57 @@ void main() {
     expect(d.riskFactorTotal, 0);
   });
 
+  // ----------------------- HbA1c estimate (second quick model, diabetes only)
+  group('HbA1c estimate', () {
+    /// The quick answer with the diabetes item given [extra] keys.
+    ApiPredictionService quickWith(Map<String, Object?> extra) =>
+        serviceWith((req) async => json({'results': [
+              {'disease': 'diabetes', 'risk_percent': 37.8, ...extra},
+              {'disease': 'heart_disease', 'risk_percent': 18.4},
+            ]}));
+
+    test('sent -> read into the diabetes result only', () async {
+      final results = await quickWith({
+        'hba1c_estimate': {'risk_percent': 51.2, 'higher_chance': true, 'note': 'Higher note.'},
+      }).quickPredict({});
+      final diabetes = results.firstWhere((r) => r.disease == Disease.diabetes);
+      final heart = results.firstWhere((r) => r.disease == Disease.heart);
+      expect(diabetes.hba1cEstimate!.percent, 51.2);
+      expect(diabetes.hba1cEstimate!.higherChance, isTrue);
+      expect(diabetes.hba1cEstimate!.note, 'Higher note.');
+      expect(heart.hba1cEstimate, isNull);
+    });
+
+    test('a lower chance is read as false', () async {
+      final results = await quickWith({
+        'hba1c_estimate': {'risk_percent': 12.0, 'higher_chance': false, 'note': 'Lower note.'},
+      }).quickPredict({});
+      expect(results.first.hba1cEstimate!.higherChance, isFalse);
+    });
+
+    test('null (no model on the server) -> null', () async {
+      final results = await quickWith({'hba1c_estimate': null}).quickPredict({});
+      expect(results.first.hba1cEstimate, isNull);
+    });
+
+    test('missing key (an older backend) -> null', () async {
+      final results = await quickWith({}).quickPredict({});
+      expect(results.first.hba1cEstimate, isNull);
+    });
+
+    test('the demo diabetes result has the estimate, the others do not', () async {
+      final results = await DemoPredictionService().quickPredict({});
+      for (final r in results) {
+        if (r.disease == Disease.diabetes) {
+          expect(r.hba1cEstimate!.percent, 51.2);
+          expect(r.hba1cEstimate!.higherChance, isTrue);
+        } else {
+          expect(r.hba1cEstimate, isNull);
+        }
+      }
+    });
+  });
+
   // ------------------------------- typical angina safety note (Section 4.6.5)
   group('typical angina', () {
     // Any heart answer will do: the flag comes from the request, not the answer
