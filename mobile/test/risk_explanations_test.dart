@@ -13,6 +13,7 @@ import 'package:chronic_disease_app/screens/quick_prediction_result_screen.dart'
 import 'package:chronic_disease_app/services/app_services.dart';
 import 'package:chronic_disease_app/services/prediction_service.dart';
 import 'package:chronic_disease_app/theme/app_theme.dart';
+import 'package:chronic_disease_app/widgets/risk_details.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,7 +28,7 @@ List<RiskFactor> factors(int n) => [
       for (var i = 0; i < n; i++) RiskFactor(id: 'f$i', label: 'Factor $i', riskIfHealthy: 1),
     ];
 
-/// A quick HEART result (green below 9.4%, red from 20.3%).
+/// A quick HEART result (green below 9.4%, red from 19.9%).
 RiskResult quickHeart(double percent, {int factorCount = 0, PeerRate? peer}) => RiskResult(
     disease: Disease.heart, percent: percent, quick: true,
     riskFactors: factors(factorCount), riskFactorTotal: 8, peer: peer);
@@ -193,8 +194,9 @@ void main() {
       expect(find.text('BMI 30.4'), findsOneWidget); // a chip
       expect(find.text('BMI 30.4: about 21.8% if this were healthy'), findsOneWidget);
       expect(find.text('Age 52: about'), findsNothing); // no what-if line for age
+      expect(find.byKey(const Key('whatIfCaveat')), findsOneWidget); // under the what-if lines
       expect(find.text('Deep check recommended'), findsOneWidget);
-      // 37.8% is also "high" on the quick diabetes cut-off (27.7%): three reasons
+      // 37.8% is also "high" on the quick diabetes cut-off (30.1%): three reasons
       expect(
           find.text('You have 3 risk factors, your result is above people your age and '
               'your risk level is high.'),
@@ -252,6 +254,111 @@ void main() {
       ]);
       expect(find.text('How to lower your risk'), findsOneWidget);
       expect(find.byKey(const Key('lifestyleLink-0')), findsOneWidget);
+    });
+  });
+
+  // ------------- the HbA1c estimate (second quick model) on the diabetes card
+  group('Quick Result card: HbA1c estimate', () {
+    setUp(() => AppFonts.useGoogleFonts = false);
+
+    const higher = HbA1cEstimate(percent: 51.2, higherChance: true,
+        note: 'Your answers suggest a higher chance that your HbA1c is 5.7% or above.');
+
+    /// The quick result screen with a diabetes result (given [estimate]), heart and stroke,
+    /// with every card opened (a closed card does not build its contents).
+    Future<void> openAll(WidgetTester tester, HbA1cEstimate? estimate) async {
+      // A tall test screen, so all three opened cards are built at the same time
+      // (a list only builds what is on screen)
+      tester.view.physicalSize = const Size(800, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final services = AppServices(auth: FakeAuthService(), tutorials: diskGuides());
+      final results = [
+        RiskResult(disease: Disease.diabetes, percent: 40, quick: true, hba1cEstimate: estimate),
+        const RiskResult(disease: Disease.heart, percent: 30, quick: true),
+        const RiskResult(disease: Disease.stroke, percent: 10, quick: true),
+      ];
+      await tester.pumpWidget(MaterialApp(
+        home: QuickPredictionResultScreen(services: services, results: results),
+      ));
+      await tester.pumpAndSettle();
+      // The first card starts open; open the other two
+      for (final label in [Disease.heart.label, Disease.stroke.label]) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    /// The HbA1c section inside one disease's card.
+    Finder estimateIn(Disease disease) => find.descendant(
+        of: find.byKey(Key('quickResult-${disease.name}')),
+        matching: find.byKey(const Key('hba1cEstimate')));
+
+    testWidgets('diabetes card shows the estimate; heart and stroke never do', (tester) async {
+      await openAll(tester, higher);
+      expect(estimateIn(Disease.diabetes), findsOneWidget);
+      expect(find.text('Blood sugar (HbA1c) estimate'), findsOneWidget);
+      expect(find.text('About 51.2% chance that your HbA1c is 5.7% or above.'), findsOneWidget);
+      expect(find.text(higher.note), findsOneWidget); // the API's note, as it is
+      // heart and stroke are open (their buttons are built) but have no estimate
+      expect(find.byKey(const Key('deepCheck-heart')), findsOneWidget);
+      expect(find.byKey(const Key('deepCheck-stroke')), findsOneWidget);
+      expect(estimateIn(Disease.heart), findsNothing);
+      expect(estimateIn(Disease.stroke), findsNothing);
+      // the Deep Check button is still there on the diabetes card
+      expect(find.byKey(const Key('deepCheck-diabetes')), findsOneWidget);
+    });
+
+    testWidgets('no estimate (null or older API): no section, button still there', (tester) async {
+      await openAll(tester, null);
+      expect(find.byKey(const Key('hba1cEstimate')), findsNothing);
+      expect(find.text('Blood sugar (HbA1c) estimate'), findsNothing);
+      expect(find.byKey(const Key('deepCheck-diabetes')), findsOneWidget);
+    });
+  });
+
+  // --------------- the "not the effect of a treatment" note under the what-ifs
+  group('What-if caveat', () {
+    setUp(() => AppFonts.useGoogleFonts = false);
+
+    /// Opens a new deep stroke result with these factors and one note each.
+    Future<void> openDeep(WidgetTester tester, List<RiskFactor> riskFactors) async {
+      final services = AppServices(auth: FakeAuthService(), tutorials: diskGuides());
+      final result = RiskResult(disease: Disease.stroke, percent: 12,
+          riskFactors: riskFactors, riskFactorTotal: 6,
+          notes: [for (final f in riskFactors) 'Note for ${f.label}.']);
+      await tester.pumpWidget(MaterialApp(
+        home: DeepCheckResultScreen(services: services, result: result),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('deep result with a what-if number: note shown', (tester) async {
+      await openDeep(tester, const [
+        RiskFactor(id: 'age', label: 'Age 70'),
+        RiskFactor(id: 'high_bp', label: 'High blood pressure', riskIfHealthy: 8),
+      ]);
+      expect(find.text('Why your estimate is this high'), findsOneWidget);
+      expect(find.text(WhatIfCaveat.text), findsOneWidget);
+    });
+
+    testWidgets('deep result with only age (no what-if number): no note', (tester) async {
+      await openDeep(tester, const [RiskFactor(id: 'age', label: 'Age 70')]);
+      expect(find.text('Why your estimate is this high'), findsOneWidget); // notes still shown
+      expect(find.byKey(const Key('whatIfCaveat')), findsNothing);
+    });
+
+    testWidgets('quick card with no what-if number: no note', (tester) async {
+      final services = AppServices(auth: FakeAuthService(), tutorials: diskGuides());
+      const ageOnly = RiskResult(disease: Disease.stroke, percent: 3, quick: true,
+          riskFactorTotal: 7, riskFactors: [RiskFactor(id: 'age', label: 'Age 70')]);
+      await tester.pumpWidget(MaterialApp(
+        home: QuickPredictionResultScreen(services: services, results: const [ageOnly]),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('What raises your estimate the most'), findsNothing);
+      expect(find.byKey(const Key('whatIfCaveat')), findsNothing);
     });
   });
 

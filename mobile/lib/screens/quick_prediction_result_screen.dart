@@ -8,6 +8,7 @@
 //   |   Risk factors: 3 of 8  [..] [..]    |   <- SV feedback (Dec 2026): a count
 //   |   What raises your estimate the most |   <- up to 3 what-if lines
 //   |   [ Deep check recommended ... ]     |   <- or "looks healthy"
+//   |   [ Blood sugar (HbA1c) estimate ]   |   <- diabetes only, when the API sends it
 //   |          [ Deep Check ]              |
 //   | (40%) Diabetes Mellitus            v |   <- closed, tap to open
 //   | (20%) Stroke                       v |
@@ -166,9 +167,75 @@ class _CardBody extends StatelessWidget {
         WhatRaisesYourEstimate(result: result),
         const SizedBox(height: 12),
         DeepCheckAdvice(result: result),
+        // ---- diabetes only: the second (HbA1c) model, when the API sent it
+        if (result.hba1cEstimate != null) ...[
+          const SizedBox(height: 12),
+          _HbA1cEstimateBox(estimate: result.hba1cEstimate!),
+        ],
         const SizedBox(height: 18),
         Center(child: button),
       ],
+    );
+  }
+}
+
+/// "Blood sugar (HbA1c) estimate": the second quick model's answer.
+/// Not in the low/moderate/high colours: those belong to the diabetes % above,
+/// and this estimate has its own cut-off. A higher chance only gets the soft
+/// lavender background; a lower chance stays plain grey. Never red.
+class _HbA1cEstimateBox extends StatelessWidget {
+  const _HbA1cEstimateBox({required this.estimate});
+  final HbA1cEstimate estimate;
+
+  static const title = 'Blood sugar (HbA1c) estimate';
+  static const caption =
+      'A second model, trained on people who had an HbA1c blood test. It is meant for adults '
+      'who have not been diagnosed with diabetes. If you already have an HbA1c result, the '
+      'Deep Check below uses it.';
+
+  @override
+  Widget build(BuildContext context) {
+    // The soft highlight only when the model says "higher chance"
+    final Color background;
+    final Color iconColor;
+    if (estimate.higherChance) {
+      background = AppColors.lavenderCard;
+      iconColor = AppColors.accent;
+    } else {
+      background = AppColors.segmentTrack;
+      iconColor = AppColors.iconGrey;
+    }
+    final percent = RiskResult.formatPercent(estimate.percent);
+
+    return Container(
+      key: const Key('hba1cEstimate'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.water_drop_outlined, color: iconColor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppFonts.heading(size: 15)),
+                const SizedBox(height: 4),
+                Text('About $percent% chance that your HbA1c is 5.7% or above.',
+                    style: AppFonts.body(size: 14, weight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(estimate.note, style: AppFonts.body(size: 14)),
+                const SizedBox(height: 6),
+                Text(caption, style: AppFonts.body(size: 13, color: AppColors.hint)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

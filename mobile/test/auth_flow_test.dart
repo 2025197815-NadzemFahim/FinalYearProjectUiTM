@@ -321,8 +321,8 @@ void main() {
     expect(find.textContaining('high risk of heart disease'), findsOneWidget);
 
     // Deep Check -> heart asks about the stress test first -> full form
-    await tester.tap(find.byKey(const Key('deepCheck-heart')));
-    await tester.pumpAndSettle();
+    // scroll first: the result card is taller than the test screen
+    await scrollAndTap(tester, find.byKey(const Key('deepCheck-heart')));
     expect(find.text('Have you done an exercise stress test recently?'), findsOneWidget);
     await tester.tap(find.byKey(const Key('stressYes')));
     await tester.pumpAndSettle();
@@ -389,8 +389,8 @@ void main() {
     await tester.tap(find.byKey(const Key('predictCard')));
     await tester.pumpAndSettle();
     await scrollAndTap(tester, find.byKey(const Key('quickCheck')));
-    await tester.tap(find.byKey(const Key('deepCheck-heart')));
-    await tester.pumpAndSettle();
+    // scroll first: the result card is taller than the test screen
+    await scrollAndTap(tester, find.byKey(const Key('deepCheck-heart')));
 
     await tester.tap(find.byKey(const Key('stressNo')));
     await tester.pumpAndSettle();

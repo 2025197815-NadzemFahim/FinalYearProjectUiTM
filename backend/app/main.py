@@ -19,12 +19,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app import db, explain, peers
 from backend.app.auth import optional_uid, required_uid
-from backend.app.conversion import quick_to_brfss
+from backend.app.conversion import quick_to_brfss, quick_to_nhanes
 from backend.app.risk_factors import (DEEP_RISK_FACTORS, QUICK_RISK_FACTORS, diabetes_factors,
                                       heart_factors, quick_factors, stroke_factors)
 from backend.app.schemas import (DiabetesInput, HeartInput, HeartReducedInput,
                                  QuickPredictionInput, StrokeInput)
-from ml import config
+from ml import config, prediabetes_data
 from ml.data import prepare_features
 
 SUFFIX = os.getenv("MODEL_SUFFIX", "")
@@ -44,6 +44,10 @@ MODELS: dict = {}
 #   layer1_general        one tuned ensemble per disease (ml/general_model.py), 100 MB
 #                         instead of 570 MB. The older ml/models/layer1_general.joblib is
 #                         kept, so switching back is a one-line change here.
+# Semester break (2026-12-25) added a no-lab prediabetes model (ml/prediabetes_model.py):
+#   prediabetes_nolab     the chance that HbA1c is 5.7% or above, from 9 quick-check
+#                         answers (NHANES 2015-2020). Shown with the quick diabetes result;
+#                         if the file is missing the quick check still works without it.
 MODEL_FILES = {
     "layer1_general": "layer1_general_small.joblib",
     "layer2_heart": "layer2_heart.joblib",
@@ -52,7 +56,15 @@ MODEL_FILES = {
     "layer2_stroke": ("registry/layer2_stroke_full_stack-xgb-rf-knn-lgbm"
                       "_kaggle-v1_f1-0.263_20261125-2025.joblib"),
     "layer2_diabetes": "layer2_diabetes.joblib",
+    "prediabetes_nolab": "prediabetes_nolab.joblib",
 }
+
+# The note sent with the HbA1c estimate, one for each side of the model's cut-off
+HBA1C_HIGHER = ("Your answers suggest a higher chance that your HbA1c (average blood sugar) "
+                "is 5.7% or above, where the prediabetes range starts. Only a blood test can "
+                "confirm it, so consider asking for an HbA1c test.")
+HBA1C_LOWER = ("Your answers suggest a lower chance that your HbA1c (average blood sugar) "
+               "is 5.7% or above. This is an estimate from your answers, not a blood test.")
 
 # Note: endpoints and request bodies are described with # comments. A docstring
 # would also appear as text on the /docs page (predict_quick's docstring does).
@@ -131,12 +143,39 @@ def health():
 
 
 # ------------------------------------------------------------ Layer 1
+def _hba1c_estimate(body: QuickPredictionInput) -> dict | None:
+    """The chance that the person's HbA1c is 5.7% or above (the prediabetes range or
+    higher), from the quick-check answers alone. None when the model isn't loaded,
+    so the quick check keeps working without it."""
+    if "prediabetes_nolab" not in MODELS:
+        return None
+    model = MODELS["prediabetes_nolab"]
+
+    # App answers -> the model's 9 NHANES inputs (conversion.py)
+    row = quick_to_nhanes(body)
+    frame = pd.DataFrame([row])
+    X = prepare_features(frame, prediabetes_data.NUMERIC, prediabetes_data.CATEGORICAL)
+
+    # Probability of class 1 (HbA1c 5.7% or above)
+    proba = float(model.predict_proba(X)[0, 1])
+
+    # The model's own cut-off (best F1 in training, 0.32): at or above it = higher chance
+    cutoff = model.thresholds_["stacked_ensemble"]
+    higher = bool(proba >= cutoff)          # bool(): a plain True/False for the JSON answer
+    if higher:
+        note = HBA1C_HIGHER
+    else:
+        note = HBA1C_LOWER
+    return {"risk_percent": round(proba * 100, 1), "higher_chance": higher, "note": note}
+
+
 @app.post("/predict/quick")
 def predict_quick(body: QuickPredictionInput):
     """General screening across all three diseases (FR-06).
 
     The result is not stored (report section 3.5.1). Diseases are returned
-    sorted from highest to lowest risk (report section 1.6).
+    sorted from highest to lowest risk (report section 1.6). The diabetes result
+    also carries an HbA1c estimate from the no-lab prediabetes model.
     """
     # App answers -> the 19 BRFSS columns
     brfss_row = quick_to_brfss(body)
@@ -165,6 +204,9 @@ def predict_quick(body: QuickPredictionInput):
     model = _model("layer1_general")
     outputs = model.predict_proba(X)
 
+    # The HbA1c estimate (a second model), added to the diabetes result below
+    hba1c = _hba1c_estimate(body)
+
     results = []
     for target, target_proba in zip(config.BRFSS_TARGETS, outputs):
         disease = LAYER1_NAMES[target]
@@ -180,6 +222,7 @@ def predict_quick(body: QuickPredictionInput):
             prediabetes = round(float(proba[1]) * 100, 1)
             diabetes = round(float(proba[2]) * 100, 1)
             item["breakdown"] = {"prediabetes": prediabetes, "diabetes": diabetes}
+            item["hba1c_estimate"] = hba1c
 
         # What-if: this disease's risk with each of its changeable factors made healthy
         disease_factors = factors[disease]

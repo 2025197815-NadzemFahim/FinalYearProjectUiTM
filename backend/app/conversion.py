@@ -4,7 +4,11 @@ The app collects real-world values (age in years, weight in kg, ...) but the
 BRFSS model was trained on survey codes (age band 1-13, integer BMI, ...).
 These functions translate one into the other. Keep them in sync with the
 codebook: https://www.cdc.gov/brfss/annual_data/annual_2015.html
+
+The same answers also feed the no-lab prediabetes model, which was trained on
+NHANES (ml/prediabetes_data.py): quick_to_nhanes() maps them to its 9 inputs.
 """
+from ml.prediabetes_data import APP_TO_NHANES_EDUCATION
 
 # _AGEG5YR: 1 = 18-24, 2 = 25-29, then 5-year bands, 13 = 80+
 _AGE_BANDS = [(24, 1), (29, 2), (34, 3), (39, 4), (44, 5), (49, 6), (54, 7),
@@ -58,4 +62,27 @@ def quick_to_brfss(q) -> dict:
         "Age": age_to_brfss(q.age),
         "Education": q.education_level,                # 1-6
         "Income": q.income_level,                      # 1-8 (USD bands in BRFSS)
+    }
+
+
+# NHANES writes everyone older than 80 as 80, so the prediabetes model never saw a higher age
+NHANES_TOP_AGE = 80
+
+
+def quick_to_nhanes(q) -> dict:
+    """Map a QuickPredictionInput to the 9 inputs of the no-lab prediabetes model.
+
+    physically_active_last_30_days is not used: NHANES changed its activity question
+    in 2021-2023, so the model leaves activity out (ml/prediabetes_data.py)."""
+    body_mass_index = bmi(q.weight_kg, q.height_cm)
+    return {
+        "age": min(q.age, NHANES_TOP_AGE),
+        "sex": q.sex,                                  # "male" / "female", as in the NHANES file
+        "bmi": round(body_mass_index, 1),              # NHANES measures BMI to 1 decimal
+        "high_blood_pressure": int(q.high_blood_pressure),
+        "high_cholesterol": int(q.high_cholesterol),
+        "smoked_100_cigarettes": int(q.smoked_100_cigarettes),
+        "drinks_per_week": q.alcohol_drinks_per_week,
+        "general_health": q.general_health,            # 1 excellent ... 5 poor, the same scale
+        "education": APP_TO_NHANES_EDUCATION[q.education_level],   # app 1-6 -> NHANES 1-5
     }

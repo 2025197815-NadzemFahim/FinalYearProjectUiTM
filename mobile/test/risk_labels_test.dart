@@ -26,9 +26,9 @@ void main() {
   group('colour cut-offs, one pair per check', () {
     // (check, low below, high from): the numbers in the task table
     const table = [
-      (RiskCheck.quickHeart, 9.4, 20.3),
-      (RiskCheck.quickStroke, 4.1, 11.4),
-      (RiskCheck.quickDiabetes, 15.8, 27.7),
+      (RiskCheck.quickHeart, 9.4, 19.9),
+      (RiskCheck.quickStroke, 4.1, 12.0),
+      (RiskCheck.quickDiabetes, 15.8, 30.1),
       (RiskCheck.deepHeart, 41.7, 55.3),
       (RiskCheck.deepHeartNoStressTest, 36.8, 55.3),
       (RiskCheck.deepStroke, 4.9, 12.2),

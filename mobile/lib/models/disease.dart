@@ -29,16 +29,16 @@ enum Disease {
 /// Where the numbers come from (in %):
 ///   average   = the share of people WITH the disease in that model's training
 ///               data (e.g. 9.42 = about 9 in 100 people in the BRFSS survey)
-///   threshold = the point where the model says "likely", report Table 4.6
-///               (quick diabetes: the class-weight rule 1 / (1 + 2.61))
+///   threshold = the point where the model says "likely", report Table 4.9
+///               (quick diabetes: the class-weight rule 1 / (1 + 2.321))
 enum RiskCheck {
-  quickHeart(average: 9.42, threshold: 20.29,
+  quickHeart(average: 9.42, threshold: 19.88,
       intro: 'In the survey data the model learned from,',
       who: 'people had heart disease or a heart attack'),
-  quickStroke(average: 4.06, threshold: 11.36,
+  quickStroke(average: 4.06, threshold: 11.98,
       intro: 'In the survey data the model learned from,',
       who: 'people had a stroke'),
-  quickDiabetes(average: 15.76, threshold: 100 / (1 + 2.61),
+  quickDiabetes(average: 15.76, threshold: 100 / (1 + 2.321),
       intro: 'In the survey data the model learned from,',
       who: 'people had prediabetes or diabetes'),
   deepHeart(average: 55.3, threshold: 41.72,
@@ -76,7 +76,7 @@ enum RiskCheck {
   /// The average as the app compares it with a result (one decimal, like the result).
   double get averageRounded => _oneDecimal(average);
 
-  /// 27.701 -> 27.7
+  /// 30.111 -> 30.1
   static double _oneDecimal(double x) => (x * 10).roundToDouble() / 10;
 }
 
@@ -143,6 +143,26 @@ class PeerRate {
   }
 }
 
+/// The second quick-check model (diabetes card only): the chance that the
+/// person's HbA1c (average blood sugar) is 5.7% or above, where the prediabetes
+/// range starts. Trained on NHANES 2015-2020, where everyone had an HbA1c test.
+class HbA1cEstimate {
+  const HbA1cEstimate({required this.percent, required this.higherChance, required this.note});
+
+  final double percent;      // 0-100: chance that HbA1c is 5.7% or above
+  final bool higherChance;   // the model's own cut-off decided it (the app adds no number)
+  final String note;         // the API's sentence, shown as it is
+
+  /// {"risk_percent": 51.2, "higher_chance": true, "note": "Your answers suggest ..."}
+  factory HbA1cEstimate.fromJson(Map<String, dynamic> json) {
+    return HbA1cEstimate(
+      percent: (json['risk_percent'] as num).toDouble(),
+      higherChance: json['higher_chance'] as bool,
+      note: json['note'] as String,
+    );
+  }
+}
+
 /// One prediction: which disease, and how likely.
 class RiskResult {
   const RiskResult({
@@ -156,6 +176,7 @@ class RiskResult {
     this.riskFactorTotal = 0,
     this.notes = const [],
     this.peer,
+    this.hba1cEstimate,
   });
 
   final Disease disease;
@@ -172,6 +193,7 @@ class RiskResult {
   final int riskFactorTotal;          // how many the check looks at (the N in "3 of N"); 0 = unknown
   final List<String> notes;           // the API's longer notes, one per risk factor
   final PeerRate? peer;               // quick checks: people of the same sex and age (null = unknown)
+  final HbA1cEstimate? hba1cEstimate; // quick diabetes only: the HbA1c model (null = not sent)
 
   /// The small note shown for a heart check without a stress test.
   static const noStressTestNote =

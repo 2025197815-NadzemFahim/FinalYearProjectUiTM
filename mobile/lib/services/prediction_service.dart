@@ -237,6 +237,7 @@ class ApiPredictionService implements PredictionService {
   RiskResult _quickResult(Map<String, dynamic> r) {
     final (factors, total) = parseRiskFactors(r['risk_factors']);
     final peer = r['peer'];
+    final hba1c = r['hba1c_estimate']; // diabetes only; null or missing = hide the section
     return RiskResult(
       disease: _diseases[r['disease']]!,
       percent: (r['risk_percent'] as num).toDouble(),
@@ -245,6 +246,7 @@ class ApiPredictionService implements PredictionService {
       riskFactorTotal: total,
       notes: [for (final note in r['explanation'] as List? ?? const []) '$note'],
       peer: peer is Map<String, dynamic> ? PeerRate.fromJson(peer) : null,
+      hba1cEstimate: hba1c is Map<String, dynamic> ? HbA1cEstimate.fromJson(hba1c) : null,
     );
   }
 
@@ -409,6 +411,15 @@ class DemoPredictionService implements PredictionService {
         'model\'s estimate would be 16.4% instead of 20%.',
   ];
 
+  // What the backend's HbA1c model returns for the same 52-year-old test person
+  static const _diabetesHbA1c = HbA1cEstimate(
+    percent: 51.2,
+    higherChance: true,
+    note: 'Your answers suggest a higher chance that your HbA1c (average blood sugar) is 5.7% '
+        'or above, where the prediabetes range starts. Only a blood test can confirm it, so '
+        'consider asking for an HbA1c test.',
+  );
+
   @override
   Future<List<RiskResult>> quickPredict(Map<String, Object> request) async {
     await Future.delayed(const Duration(milliseconds: 600)); // pretend network delay
@@ -419,7 +430,8 @@ class DemoPredictionService implements PredictionService {
           peer: PeerRate(sex: 'male', ageGroup: '50-54', percent: 6.7)),
       const RiskResult(disease: Disease.diabetes, percent: 40, quick: true,
           riskFactors: _diabetesFactors, riskFactorTotal: 7, notes: _diabetesNotes,
-          peer: PeerRate(sex: 'male', ageGroup: '50-54', percent: 14.2)),
+          peer: PeerRate(sex: 'male', ageGroup: '50-54', percent: 14.2),
+          hba1cEstimate: _diabetesHbA1c),
       const RiskResult(disease: Disease.stroke, percent: 20, quick: true,
           riskFactors: _strokeFactors, riskFactorTotal: 8, notes: _strokeNotes,
           peer: PeerRate(sex: 'male', ageGroup: '50-54', percent: 2.6)),
