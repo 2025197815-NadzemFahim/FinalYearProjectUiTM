@@ -154,6 +154,8 @@ class _ResultParts extends StatelessWidget {
           Text('Why your estimate is this high', style: AppFonts.heading(size: 16)),
           const SizedBox(height: 8),
           NoteBullets(notes: result.notes),
+          // the API writes the what-if numbers into the notes of factors that have one
+          if (WhatIfCaveat.hasWhatIf(result)) const WhatIfCaveat(),
         ],
         // ---- videos and pages for these risk factors. The section draws its
         // own heading, so nothing is shown when no factor has links (only age).

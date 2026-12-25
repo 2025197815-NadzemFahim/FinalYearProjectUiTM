@@ -13,6 +13,7 @@ import 'package:chronic_disease_app/screens/quick_prediction_result_screen.dart'
 import 'package:chronic_disease_app/services/app_services.dart';
 import 'package:chronic_disease_app/services/prediction_service.dart';
 import 'package:chronic_disease_app/theme/app_theme.dart';
+import 'package:chronic_disease_app/widgets/risk_details.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -193,6 +194,7 @@ void main() {
       expect(find.text('BMI 30.4'), findsOneWidget); // a chip
       expect(find.text('BMI 30.4: about 21.8% if this were healthy'), findsOneWidget);
       expect(find.text('Age 52: about'), findsNothing); // no what-if line for age
+      expect(find.byKey(const Key('whatIfCaveat')), findsOneWidget); // under the what-if lines
       expect(find.text('Deep check recommended'), findsOneWidget);
       // 37.8% is also "high" on the quick diabetes cut-off (30.1%): three reasons
       expect(
@@ -313,6 +315,50 @@ void main() {
       expect(find.byKey(const Key('hba1cEstimate')), findsNothing);
       expect(find.text('Blood sugar (HbA1c) estimate'), findsNothing);
       expect(find.byKey(const Key('deepCheck-diabetes')), findsOneWidget);
+    });
+  });
+
+  // --------------- the "not the effect of a treatment" note under the what-ifs
+  group('What-if caveat', () {
+    setUp(() => AppFonts.useGoogleFonts = false);
+
+    /// Opens a new deep stroke result with these factors and one note each.
+    Future<void> openDeep(WidgetTester tester, List<RiskFactor> riskFactors) async {
+      final services = AppServices(auth: FakeAuthService(), tutorials: diskGuides());
+      final result = RiskResult(disease: Disease.stroke, percent: 12,
+          riskFactors: riskFactors, riskFactorTotal: 6,
+          notes: [for (final f in riskFactors) 'Note for ${f.label}.']);
+      await tester.pumpWidget(MaterialApp(
+        home: DeepCheckResultScreen(services: services, result: result),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('deep result with a what-if number: note shown', (tester) async {
+      await openDeep(tester, const [
+        RiskFactor(id: 'age', label: 'Age 70'),
+        RiskFactor(id: 'high_bp', label: 'High blood pressure', riskIfHealthy: 8),
+      ]);
+      expect(find.text('Why your estimate is this high'), findsOneWidget);
+      expect(find.text(WhatIfCaveat.text), findsOneWidget);
+    });
+
+    testWidgets('deep result with only age (no what-if number): no note', (tester) async {
+      await openDeep(tester, const [RiskFactor(id: 'age', label: 'Age 70')]);
+      expect(find.text('Why your estimate is this high'), findsOneWidget); // notes still shown
+      expect(find.byKey(const Key('whatIfCaveat')), findsNothing);
+    });
+
+    testWidgets('quick card with no what-if number: no note', (tester) async {
+      final services = AppServices(auth: FakeAuthService(), tutorials: diskGuides());
+      const ageOnly = RiskResult(disease: Disease.stroke, percent: 3, quick: true,
+          riskFactorTotal: 7, riskFactors: [RiskFactor(id: 'age', label: 'Age 70')]);
+      await tester.pumpWidget(MaterialApp(
+        home: QuickPredictionResultScreen(services: services, results: const [ageOnly]),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('What raises your estimate the most'), findsNothing);
+      expect(find.byKey(const Key('whatIfCaveat')), findsNothing);
     });
   });
 

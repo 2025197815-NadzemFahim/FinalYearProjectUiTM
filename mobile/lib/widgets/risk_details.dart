@@ -7,6 +7,7 @@
 //   DeepCheckAdvice        "Deep check recommended" + the reasons in one line,
 //                           or "Your answers look healthy for this disease."
 //   NoteBullets            the API's notes as bullet points
+//   WhatIfCaveat           grey note: a what-if number is not a treatment effect
 //
 // None of these can be tapped (except "More details"), so they never float or
 // press in: only things that do something react to touch.
@@ -98,6 +99,8 @@ class WhatRaisesYourEstimate extends StatelessWidget {
             text: '${f.label}: about ${RiskResult.formatPercent(f.riskIfHealthy!)}% '
                 'if this were healthy',
           ),
+        // only reached when there is at least one what-if line (see the return above)
+        const WhatIfCaveat(),
         if (result.notes.isNotEmpty)
           TextButton(
             key: const Key('moreDetails'),
@@ -105,6 +108,29 @@ class WhatRaisesYourEstimate extends StatelessWidget {
             child: const Text('More details'),
           ),
       ],
+    );
+  }
+}
+
+/// The short grey note under the what-if lines. The numbers come from changing
+/// ONE reading in the model's input, so they describe the model, not a treatment.
+class WhatIfCaveat extends StatelessWidget {
+  const WhatIfCaveat({super.key});
+
+  static const text = "These numbers show how the model's estimate would change if one "
+      'reading were healthy. They are not the effect of a treatment.';
+
+  /// True when at least one risk factor has a what-if number (age never does).
+  static bool hasWhatIf(RiskResult result) {
+    return result.riskFactors.any((f) => f.riskIfHealthy != null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(text,
+          key: const Key('whatIfCaveat'), style: AppFonts.body(size: 13, color: AppColors.hint)),
     );
   }
 }
